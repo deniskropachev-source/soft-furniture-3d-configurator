@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="86">
+  <meta name="app-build-version" content="87">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -616,8 +616,7 @@
   scene.add(keyLight);
   const fillLight=new THREE.DirectionalLight(0xdceaff,1.15);
   fillLight.position.set(2200,1200,1800);scene.add(fillLight);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));
-  floor.position.z=-8;floor.receiveShadow=true;scene.add(floor);
+  renderer.setClearColor(0x000000,0);
   let threeModelSignature="";
   function colorMaterial(color,upholstery=false){
     return new THREE.MeshStandardMaterial({color:color||"#777777",roughness:upholstery?.88:.58,metalness:upholstery?0:.18});
