@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="43">
+  <meta name="app-build-version" content="44">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1134,10 +1134,15 @@
     document.getElementById("widthRange").value=state.width;
     document.getElementById("depthRange").value=state.depth;
   }
+  const stepActions=[];
+  const uiKey="soft-furniture-active-step";
+  let savedStep=0;
+  try { savedStep=Number(sessionStorage.getItem(uiKey)||0); } catch (_) {}
   document.querySelectorAll(".steps .step").forEach((step,index)=>{
     step.setAttribute("role","button");
     step.setAttribute("tabindex","0");
-    const activate=()=>{
+    const activate=(restore=false)=>{
+      try { sessionStorage.setItem(uiKey,String(index)); } catch (_) {}
       const controls=document.querySelector(".panel.controls");
       const workspace=document.querySelector(".workspace");
       workspace.classList.toggle("result-mode",index===3);
@@ -1158,16 +1163,18 @@
         document.querySelector(".summary")
       ];
       const target=index===2?document.getElementById("materialsSection"):targets[index];
-      if(target&&index!==3)target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
+      if(target&&index!==3&&restore!==true)target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
       scheduleRender();
     };
-    step.addEventListener("click",activate);
+    stepActions[index]=activate;
+    step.addEventListener("click",()=>activate());
     step.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate();}});
   });
   document.getElementById("widthRange").addEventListener("input",e=>{state.width=Number(e.target.value);refresh();});
   document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
   document.getElementById("heightRange").addEventListener("input",e=>{state.height=Number(e.target.value);refresh();});
   document.querySelectorAll("[data-result]").forEach(btn=>btn.addEventListener("click",()=>{
+    try { sessionStorage.setItem("soft-furniture-result-section",btn.dataset.result); } catch (_) {}
     document.querySelectorAll("[data-result]").forEach(x=>x.classList.toggle("active",x===btn));
     const targets={view:document.getElementById("sofaCanvas"),dimensions:document.getElementById("sumWidth"),modules:document.getElementById("sumBack"),materials:document.getElementById("sumFabric"),check:document.getElementById("compatNotice"),docs:document.getElementById("makeOrderCard")};
     targets[btn.dataset.result]?.scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -1305,6 +1312,12 @@
   });
   if(!loadSharedConfig())loadSavedConfig();
   refresh();
+  if(Number.isInteger(savedStep)&&stepActions[savedStep])stepActions[savedStep](true);
+  try {
+    const section=sessionStorage.getItem("soft-furniture-result-section");
+    const buttons=Array.from(document.querySelectorAll("[data-result]"));
+    if(buttons.some(b=>b.dataset.result===section))buttons.forEach(b=>b.classList.toggle("active",b.dataset.result===section));
+  } catch (_) {}
 })();
 </script>
 <script>
