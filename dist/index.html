@@ -276,7 +276,7 @@
           <div class="range-scale"><span>800 мм</span><span>1100 мм</span></div>
           <p class="range-note">Демонстрационный диапазон. Фиксируется правилами выбранной модели.</p>
           <div style="height:12px"></div>
-          <div class="fixed-height"><span>Высота изделия</span><strong id="heightValue">850 мм · фиксирована</strong></div>
+          <div class="fixed-height"><span>Высота изделия</span><strong id="heightValue">850 мм</strong></div>
         </section>
 
         <section class="control-block">
@@ -541,7 +541,7 @@
     document.getElementById("sumWidth").textContent=shownWidth+" мм";
     document.getElementById("sumDepth").textContent=shownDepth+" мм";
     document.getElementById("sumHeight").textContent=shownHeight+" мм";
-    document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":shownHeight+" мм · фиксирована";
+    document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":shownHeight+" мм";
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
