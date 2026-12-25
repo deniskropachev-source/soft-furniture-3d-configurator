@@ -937,7 +937,11 @@
       const upholstered=isUpholsteryPart(mesh.name);
       out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\nusemtl "+(upholstered?"Upholstery":"Structure")+"\n";
       mesh.v.forEach(p=>{out+="v "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+p[2].toFixed(2)+"\n";});
-      mesh.faces.forEach(f=>{out+="f "+f.map(i=>i+offset).join(" ")+"\n";});
+      const minX=Math.min(...mesh.v.map(p=>p[0])),maxX=Math.max(...mesh.v.map(p=>p[0]));
+      const minY=Math.min(...mesh.v.map(p=>p[1])),maxY=Math.max(...mesh.v.map(p=>p[1]));
+      const dx=Math.max(1,maxX-minX),dy=Math.max(1,maxY-minY);
+      mesh.v.forEach(p=>{out+="vt "+((p[0]-minX)/dx).toFixed(5)+" "+((p[1]-minY)/dy).toFixed(5)+"\n";});
+      mesh.faces.forEach(f=>{out+="f "+f.map(i=>(i+offset)+"/"+(i+offset)).join(" ")+"\n";});
       offset+=mesh.v.length;
     });
     const mtl=[
