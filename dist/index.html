@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#111a24">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
-  <meta name="photo-api" content="/api/photo-to-3d">
   <style>
     :root {
       color-scheme: dark;
@@ -156,6 +155,7 @@
     .photo-status.error { color:#ffc0ad; }
     .photo-status.success { color:#7ce0b7; }
     .photo-action:disabled { opacity:.5; cursor:not-allowed; }
+    .mesh-link { display:inline-flex; align-items:center; justify-content:center; min-height:38px; text-decoration:none; }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
     @media (max-width:1120px) {
@@ -312,34 +312,37 @@
   <section class="photo-backdrop" id="photoBackdrop" role="dialog" aria-modal="true" aria-labelledby="photoTitle" aria-hidden="true">
     <div class="photo-modal">
       <div class="photo-head">
-        <div><h2 id="photoTitle">Создание модели по фотографиям</h2><p>Загрузите снимки с разных сторон и укажите известный размер для масштаба. Файлы останутся в браузере, пока вы не запустите создание модели.</p></div>
+        <div><h2 id="photoTitle">Модель по фотографиям</h2><p>Создайте модель в Meshy, скачайте OBJ и импортируйте его сюда. Фотографии выбираются и отправляются в Meshy вручную.</p></div>
         <button class="photo-close" id="closePhoto" type="button" aria-label="Закрыть">×</button>
       </div>
       <div class="photo-body">
         <div class="photo-columns">
-          <div class="photo-drop" id="photoDrop">
-            <div><strong>Перетащите сюда фотографии</strong><p>Снимите предмет спереди, сзади, сбоку и под углами. Нужно не меньше четырёх снимков.</p><button id="choosePhotos" type="button">Выбрать фотографии</button><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+          <div class="photo-drop">
+            <div><strong>1. Создайте модель в Meshy</strong>
+              <p>Загрузите одно фото или несколько ракурсов. Для бесплатного экспорта выберите Meshy 6 Lite, затем скачайте результат в формате OBJ.</p>
+              <a class="btn photo-action mesh-link" href="https://www.meshy.ai/ru/workspace?model-tab=image-to-3d" target="_blank" rel="noopener noreferrer">Открыть Meshy</a>
+            </div>
           </div>
           <div class="photo-rules">
-            <strong>Рекомендации по съёмке</strong>
+            <strong>2. Импортируйте OBJ</strong>
             <ul>
-              <li>Покажите мебель целиком с разных сторон.</li>
-              <li>Оставьте свободное пространство вокруг предмета.</li>
-              <li>Используйте ровный свет, избегайте бликов и смаза.</li>
-              <li>Не закрывайте ножки, боковины и спинку.</li>
-              <li>JPG, PNG или WebP; до 20 фотографий, до 12 МБ каждая.</li>
+              <li>Укажите измеренную ширину изделия. Конфигуратор масштабирует геометрию и оценит глубину и высоту по пропорциям OBJ.</li>
+              <li>Импортированная модель остаётся в этом браузере и не отправляется на сервер конфигуратора.</li>
+              <li>Бесплатный тариф Meshy может требовать указать автора по лицензии CC BY 4.0.</li>
+              <li>Фотомодель подходит для визуализации. Перед производством геометрию и размеры нужно проверить.</li>
             </ul>
+            <button class="btn photo-action" id="chooseObj" type="button">Выбрать OBJ-файл</button>
+            <input id="objInput" class="sr-only" type="file" accept=".obj,text/plain">
           </div>
         </div>
         <div class="photo-scale">
-          <p>Введите один точно измеренный габарит. Например, приложите рулетку вдоль ширины мебели и укажите результат в миллиметрах.</p>
+          <p>Введите фактическую ширину мебели в миллиметрах. Это контрольный размер для масштаба модели.</p>
           <label for="knownWidth">Известная ширина, мм<input id="knownWidth" type="number" min="400" max="5000" step="10" placeholder="Например, 2200"></label>
         </div>
-        <div class="photo-files" id="photoFileSummary" aria-live="polite">Фотографии ещё не выбраны.</div>
-        <div class="photo-thumbs" id="photoThumbs"></div>
+        <div class="photo-files" id="photoFileSummary" aria-live="polite">OBJ-файл ещё не выбран.</div>
         <div class="photo-footer">
-          <button class="btn primary photo-action" id="createPhotoModel" type="button" disabled>Создать 3D-модель</button>
-          <div class="photo-status" id="photoStatus" aria-live="polite">После проверки фотографии будут отправлены в сервис реконструкции.</div>
+          <button class="btn primary photo-action" id="importPhotoObj" type="button" disabled>Показать модель в конфигураторе</button>
+          <div class="photo-status" id="photoStatus" aria-live="polite">После выбора OBJ файл будет обработан локально в браузере.</div>
         </div>
       </div>
     </div>
@@ -550,8 +553,8 @@
     ctx.clearRect(0,0,w,h);
     const meshes=buildMeshes();
     const all=meshes.flatMap(m=>m.v.map(p=>cameraProject(p,state.yaw,1)));
-    const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
-    const minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for(const p of all){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}
     const scale=Math.min((w*.78)/(maxX-minX),(h*.63)/(maxY-minY))*state.zoom;
     const cx=w/2-(minX+maxX)*scale/2;
     const cy=h*.58-(minY+maxY)*scale/2;
@@ -584,7 +587,7 @@
     // Fine seams on seat cushions, rendered over the main silhouette.
     const bw=state.width-2*armVariants[state.arm].width;
     const seats=seatVariants[state.seat].count;
-    if(seats>1) {
+    if(!state.photoMode&&seats>1) {
       ctx.strokeStyle="rgba(24,37,44,.48)";ctx.lineWidth=1;
       for(let i=1;i<seats;i++) {
         const x=-bw/2+bw*i/seats;
@@ -630,7 +633,13 @@
   }
   function reset() {
     state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
-    document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").value=state.depth;refresh();toastMsg("Параметры сброшены");
+    const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
+    const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
+    const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
+    if(typeof importedObjFile!=="undefined") importedObjFile=null;
+    document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").value=state.depth;
+    if(typeof updatePhotoImportState==="function") updatePhotoImportState();
+    refresh();toastMsg("Параметры сброшены");
   }
   function loadSavedConfig() {
     try {
@@ -664,7 +673,7 @@
   canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.classList.remove("dragging");});
   window.addEventListener("resize",render);
 
-  function parsePhotoObj(text) {
+  function parsePhotoObj(text, knownWidth) {
     const vertices=[],faces=[];
     for(const raw of text.split(/\r?\n/)) {
       const line=raw.trim();
@@ -683,19 +692,34 @@
       if(vertices.length>100000||faces.length>100000) throw new Error("too-large");
     }
     if(vertices.length<4||faces.length<4) throw new Error("invalid-obj");
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const vertex of vertices) for(let axis=0;axis<3;axis++) {
+      if(vertex[axis]<min[axis])min[axis]=vertex[axis];
+      if(vertex[axis]>max[axis])max[axis]=vertex[axis];
+    }
+    const span=max.map((value,axis)=>value-min[axis]);
+    if(span.some(value=>!Number.isFinite(value)||value<=1e-6)) throw new Error("flat-obj");
+    const scale=knownWidth/span[0],centerX=(min[0]+max[0])/2,centerY=(min[1]+max[1])/2;
+    const scaledVertices=vertices.map(([x,y,z])=>[(x-centerX)*scale,(y-centerY)*scale,(z-min[2])*scale]);
     const fabric=fabrics[state.fabric];
-    return [{name:"Модель_по_фото",v:vertices,faces,color:fabric.color,topColor:fabric.light}];
+    return {
+      meshes:[{name:"Модель_по_фото",v:scaledVertices,faces,color:fabric.color,topColor:fabric.light}],
+      dimensions:{width:Math.round(knownWidth),depth:Math.round(span[1]*scale),height:Math.round(span[2]*scale)}
+    };
   }
 
   const photoBackdrop=document.getElementById("photoBackdrop");
-  const photoInput=document.getElementById("photoInput");
-  const photoDrop=document.getElementById("photoDrop");
-  const photoThumbs=document.getElementById("photoThumbs");
+  const objInput=document.getElementById("objInput");
   const photoStatus=document.getElementById("photoStatus");
-  let photoFiles=[],photoUrls=[];
+  const importPhotoObj=document.getElementById("importPhotoObj");
+  let importedObjFile=null;
   function setPhotoStatus(text,kind) {
     photoStatus.textContent=text;
     photoStatus.className="photo-status"+(kind?" "+kind:"");
+  }
+  function updatePhotoImportState() {
+    const width=Number(document.getElementById("knownWidth").value);
+    importPhotoObj.disabled=!importedObjFile||!Number.isFinite(width)||width<400||width>5000;
   }
   function openPhotoDialog() {
     photoBackdrop.classList.add("open");
@@ -711,65 +735,36 @@
   document.getElementById("closePhoto").addEventListener("click",closePhotoDialog);
   photoBackdrop.addEventListener("click",event=>{if(event.target===photoBackdrop)closePhotoDialog();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&photoBackdrop.classList.contains("open"))closePhotoDialog();});
-  document.getElementById("choosePhotos").addEventListener("click",()=>photoInput.click());
-  function acceptPhotoFiles(list) {
-    const incoming=Array.from(list);
-    const accepted=incoming.filter(file=>["image/jpeg","image/png","image/webp"].includes(file.type)&&file.size<=12*1024*1024).slice(0,20);
-    photoFiles=accepted;
-    photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls=[];photoThumbs.replaceChildren();
-    for(const file of photoFiles) {
-      const url=URL.createObjectURL(file);photoUrls.push(url);
-      const item=document.createElement("div");item.className="photo-thumb";
-      const image=document.createElement("img");image.src=url;image.alt="Предпросмотр: "+file.name;
-      const name=document.createElement("span");name.textContent=file.name;
-      item.append(image,name);photoThumbs.append(item);
-    }
-    document.getElementById("photoFileSummary").textContent=photoFiles.length+" фотографий выбрано"+(incoming.length>20?" (будут использованы первые 20)":"")+".";
-    document.getElementById("createPhotoModel").disabled=photoFiles.length<4;
-    if(incoming.length!==accepted.length) setPhotoStatus("Некоторые файлы пропущены. Нужны JPG, PNG или WebP до 12 МБ.","error");
-    else if(photoFiles.length<4) setPhotoStatus("Добавьте минимум четыре фотографии с разных сторон.","");
-    else setPhotoStatus("Снимки выбраны. Укажите известную ширину и создайте модель.","");
-  }
-  photoInput.addEventListener("change",event=>acceptPhotoFiles(event.target.files));
-  ["dragenter","dragover"].forEach(type=>photoDrop.addEventListener(type,event=>{event.preventDefault();photoDrop.classList.add("drag");}));
-  ["dragleave","drop"].forEach(type=>photoDrop.addEventListener(type,event=>{event.preventDefault();photoDrop.classList.remove("drag");}));
-  photoDrop.addEventListener("drop",event=>acceptPhotoFiles(event.dataTransfer.files));
-
-  document.getElementById("createPhotoModel").addEventListener("click",async()=>{
+  document.getElementById("chooseObj").addEventListener("click",()=>objInput.click());
+  objInput.addEventListener("change",event=>{
+    importedObjFile=event.target.files&&event.target.files[0]||null;
+    document.getElementById("photoFileSummary").textContent=importedObjFile?importedObjFile.name+" · "+Math.ceil(importedObjFile.size/1024)+" КБ":"OBJ-файл ещё не выбран.";
+    if(importedObjFile) setPhotoStatus("Файл выбран. Укажите измеренную ширину и загрузите модель в конфигуратор.","");
+    updatePhotoImportState();
+  });
+  document.getElementById("knownWidth").addEventListener("input",updatePhotoImportState);
+  importPhotoObj.addEventListener("click",async()=>{
     const knownWidth=Number(document.getElementById("knownWidth").value);
-    if(photoFiles.length<4){setPhotoStatus("Нужно загрузить не меньше четырёх фотографий.","error");return;}
-    if(!Number.isFinite(knownWidth)||knownWidth<400||knownWidth>5000){setPhotoStatus("Укажите известную ширину от 400 до 5000 мм.","error");document.getElementById("knownWidth").focus();return;}
-    const button=document.getElementById("createPhotoModel");
-    button.disabled=true;button.textContent="Создаём модель…";
-    setPhotoStatus("Проверяем фотографии и отправляем их в сервис 3D-реконструкции.","");
-    const body=new FormData();
-    photoFiles.forEach(file=>body.append("photos",file));
-    body.append("knownWidthMm",String(knownWidth));
-    body.append("productType","Диван «Линия»");
+    if(!importedObjFile){setPhotoStatus("Сначала выберите OBJ-файл.","error");return;}
+    if(!Number.isFinite(knownWidth)||knownWidth<400||knownWidth>5000){setPhotoStatus("Укажите ширину от 400 до 5000 мм.","error");document.getElementById("knownWidth").focus();return;}
+    if(importedObjFile.size>50*1024*1024){setPhotoStatus("OBJ больше 50 МБ. Скачайте более лёгкую версию модели.","error");return;}
+    importPhotoObj.disabled=true;importPhotoObj.textContent="Импортируем модель…";
+    setPhotoStatus("Читаем OBJ локально и масштабируем по указанной ширине.","");
     try {
-      const endpoint=document.querySelector('meta[name="photo-api"]').content;
-      const response=await fetch(endpoint,{method:"POST",body});
-      if(!response.ok) throw new Error("service");
-      const result=await response.json();
-      if(!result.objUrl) throw new Error("missing-obj");
-      const objResponse=await fetch(result.objUrl);
-      if(!objResponse.ok) throw new Error("obj-download");
-      const mesh=parsePhotoObj(await objResponse.text());
-      const width=Number(result.widthMm)||knownWidth;
-      const depth=Number(result.depthMm)||state.depth;
-      const height=Number(result.heightMm)||HEIGHT;
-      if(![width,depth,height].every(value=>Number.isFinite(value)&&value>0)) throw new Error("dimensions");
-      state.photoMeshes=mesh;
-      state.photoDims={width:Math.round(width),depth:Math.round(depth),height:Math.round(height)};
+      const result=parsePhotoObj(await importedObjFile.text(),knownWidth);
+      state.photoMeshes=result.meshes;
+      state.photoDims=result.dimensions;
       state.photoMode=true;
       refresh();
-      setPhotoStatus("3D-модель получена. Проверьте габариты и скачайте изображение JPG или геометрию OBJ.","success");
+      setPhotoStatus("Модель импортирована. Проверьте пропорции, затем скачайте JPG или OBJ.","success");
       closePhotoDialog();
-      toastMsg("Модель по фотографиям загружена");
+      toastMsg("OBJ-модель загружена в конфигуратор");
     } catch(error) {
-      setPhotoStatus("Снимки проверены, но сервис 3D-реконструкции пока не подключён. Для создания модели нужен серверный endpoint "+document.querySelector('meta[name="photo-api"]').content+".","error");
+      const message=error.message==="too-large"?"В модели слишком много вершин или граней.":"Не удалось прочитать геометрию OBJ. Проверьте файл и экспортируйте его повторно.";
+      setPhotoStatus(message,"error");
     } finally {
-      button.disabled=false;button.textContent="Создать 3D-модель";
+      importPhotoObj.textContent="Показать модель в конфигураторе";
+      updatePhotoImportState();
     }
   });
   loadSavedConfig();
