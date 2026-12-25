@@ -937,6 +937,11 @@
     const activate=()=>{
       const controls=document.querySelector(".panel.controls");
       controls.classList.toggle("materials-mode",index===2);
+      Array.from(controls.children).forEach(child=>{
+        child.hidden=index===2 && child.id!=="materialsSection";
+        if(index!==2)child.hidden=false;
+      });
+      controls.setAttribute("aria-label",index===2?"Материалы":"Параметры конфигурации");
       document.querySelectorAll(".steps .step").forEach((el,i)=>el.classList.toggle("active",i===index));
       const targets=[
         document.getElementById("modelDropdown"),
