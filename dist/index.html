@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="80">
+  <meta name="app-build-version" content="81">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -436,8 +436,8 @@
           </div>
         </div>
         <div class="result-panel" id="resultPanel" aria-live="polite"></div>
-        <canvas class="sofa-canvas" id="sofaCanvas" role="img" aria-label="Интерактивная трёхмерная модель дивана"></canvas>
-        <div class="drag-hint">Зажмите и перетащите, чтобы вращать модель</div>
+        <canvas class="sofa-canvas" id="sofaCanvas" role="img" aria-label="Интерактивная трёхмерная модель мебели. Перетаскивайте мышью по горизонтали и вертикали для осмотра со всех сторон."></canvas>
+        <div class="drag-hint">Зажмите и перетаскивайте мышью влево/вправо и вверх/вниз, чтобы осмотреть модель со всех сторон</div>
       </section>
 
       <aside class="panel summary" aria-label="Сводка конфигурации">
@@ -600,12 +600,12 @@
   ];
   const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
   let fabrics = fabricsByType[0];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
   let toastTimer = 0;
-  let dragging = false, lastX = 0, renderFrame = 0;
+  let dragging = false, lastX = 0, lastY = 0, renderFrame = 0;
   function scheduleRender() {
     if (renderFrame) return;
     renderFrame = requestAnimationFrame(() => { renderFrame = 0; render(); });
@@ -984,11 +984,10 @@
     });
     return scaleFurnitureHeight(meshes);
   }
-  function cameraProject(point, yaw, scale) {
+  function cameraProject(point, yaw, pitch, scale) {
     const cos=Math.cos(yaw), sin=Math.sin(yaw);
     const x=point[0]*cos-point[1]*sin;
     const y=point[0]*sin+point[1]*cos;
-    const pitch=.69;
     return {x:x*scale, y:-(point[2]*Math.cos(pitch)-y*Math.sin(pitch))*scale, depth:y*Math.cos(pitch)+point[2]*Math.sin(pitch)};
   }
   function hexRgb(hex) {
@@ -1049,7 +1048,7 @@
     let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
     for(const mesh of meshes){
       for(const vertex of mesh.v){
-        const p=cameraProject(vertex,state.yaw,1);
+        const p=cameraProject(vertex,state.yaw,state.pitch,1);
         if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;
         if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;
       }
@@ -1059,7 +1058,7 @@
     const scale=Math.min((w*.78)/boundsW,(h*.63)/boundsH)*state.zoom;
     const cx=w/2-(minX+maxX)*scale/2;
     const cy=h*.33-(minY+maxY)*scale/2;
-    const project=p=>{const q=cameraProject(p,state.yaw,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
+    const project=p=>{const q=cameraProject(p,state.yaw,state.pitch,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
     ctx.save();
     ctx.fillStyle="rgba(0,0,0,.24)";
     ctx.beginPath(); ctx.ellipse(w/2,h*.80,w*.30,22,0,0,Math.PI*2);ctx.fill();
@@ -1623,14 +1622,21 @@
     toastMsg("Открыта категория: "+catalog[category].label);
   });
   document.getElementById("resetTop").addEventListener("click",reset);
-  document.getElementById("resetView").addEventListener("click",()=>{state.yaw=-.74;state.zoom=1;render();});
+  document.getElementById("resetView").addEventListener("click",()=>{state.yaw=-.74;state.pitch=.69;state.zoom=1;render();});
   document.getElementById("rotateLeft").addEventListener("click",()=>{state.yaw-=.22;render();});
   document.getElementById("rotateRight").addEventListener("click",()=>{state.yaw+=.22;render();});
   document.getElementById("helpBtn").addEventListener("click",()=>toastMsg("Параметры и диапазоны демонстрационные; инженерные правила подключим следующим этапом."));
-  canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener("pointermove",e=>{if(!dragging)return;state.yaw+=(e.clientX-lastX)*.009;lastX=e.clientX;scheduleRender();});
+  canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener("pointermove",e=>{
+    if(!dragging)return;
+    const dx=e.clientX-lastX,dy=e.clientY-lastY;
+    state.yaw+=dx*.009;
+    state.pitch=Math.max(-.48,Math.min(1.48,state.pitch+dy*.008));
+    lastX=e.clientX;lastY=e.clientY;scheduleRender();
+  });
   canvas.addEventListener("pointerup",e=>{dragging=false;canvas.classList.remove("dragging");try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
   canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.classList.remove("dragging");});
+  canvas.addEventListener("lostpointercapture",()=>{dragging=false;canvas.classList.remove("dragging");});
   window.addEventListener("resize",scheduleRender);
   if(typeof ResizeObserver!=="undefined") {
     const stageObserver=new ResizeObserver(scheduleRender);
