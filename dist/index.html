@@ -1241,10 +1241,6 @@
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
   document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
-  document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
-    const menu=document.getElementById("modelDropdown"),open=menu.classList.toggle("open");
-    document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded",String(open));
-  });
   document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
     const category=tab.dataset.category;if(category===state.category)return;
     state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=900;
