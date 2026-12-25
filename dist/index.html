@@ -931,15 +931,12 @@
     const orderNo="SF-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
     const image=canvas.toDataURL("image/png");
     const rows=[
-      ["Модель",cfg.product.name],
-      ["Категория",cfg.product.category],
-      ["Ширина",cfg.dimensions.width+" мм"],
-      ["Глубина",cfg.dimensions.depth+" мм"],
-      ["Высота",cfg.dimensions.height+" мм"],
+      ["Наименование изделия",cfg.product.name],["Категория изделия",cfg.product.category],["Код модели",cfg.product.id],
+      ["Ширина",cfg.dimensions.width+" мм"],["Глубина",cfg.dimensions.depth+" мм"],["Высота",cfg.dimensions.height+" мм"],["Единицы измерения","мм"],
       ["Спинка",cfg.modules.back],["Боковины",cfg.modules.arms],["Сиденье",cfg.modules.seat],
-      ["Обивка",cfg.upholstery.material+" · "+cfg.upholstery.name],
-      ["Артикул ткани",fabrics[state.fabric].code||"—"],
-      ["Цвет",cfg.upholstery.color]
+      ["Тип обивочного материала",cfg.upholstery.material],["Наименование ткани",cfg.upholstery.name],
+      ["Артикул ткани",fabrics[state.fabric].code||"—"],["Цвет обивки",cfg.upholstery.color],
+      ["Источник модели",cfg.source==="photo"?"Импортированная 3D-модель по фотографиям":"Каталог конфигуратора"]
     ];
     const printWindow=window.open("","_blank","width=900,height=900");
     if(!printWindow){toastMsg("Разрешите всплывающие окна для печати карточки");return;}
@@ -950,18 +947,28 @@
       img{width:100%;border:1px solid #d7dde2;border-radius:8px}table{width:100%;border-collapse:collapse}
       td{padding:9px 7px;border-bottom:1px solid #e4e8eb;vertical-align:top}td:first-child{color:#63717d;width:40%}
       .note{margin-top:22px;padding:12px;background:#f2f5f7;border-radius:7px;font-size:12px}
-      .sign{margin-top:28px;display:flex;justify-content:space-between;color:#66727c;font-size:12px}
-      @media print{body{margin:14mm}.no-print{display:none}}
+      .signatures{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:28px;break-inside:avoid}
+      .signature{border-top:1px solid #7d8992;padding-top:10px;min-height:90px}
+      .signature h3{font-size:14px;margin:0 0 18px}
+      .signature p{margin:12px 0;color:#485661;font-size:12px}
+      .signature-line{display:inline-block;min-width:150px;border-bottom:1px solid #64717b;height:18px;vertical-align:bottom}
+      .footer{margin-top:24px;font-size:11px;color:#66727c}
+      @media print{body{margin:14mm}.no-print{display:none}.layout{break-inside:avoid}table{font-size:12px}}
       </style></head><body>
       <h1>Карточка конфигурации мебели</h1><div class="meta">Номер: ${orderNo} · Дата: ${new Date().toLocaleString("ru-RU")}</div>
       <div class="layout"><div><img src="${image}" alt="Изображение конфигурации"></div>
       <div><table>${rows.map(row=>"<tr><td>"+escapeHtml(row[0])+"</td><td><b>"+escapeHtml(row[1])+"</b></td></tr>").join("")}</table></div></div>
-      <div class="note">Документ фиксирует выбранную конфигурацию для согласования. Стоимость, наличие материалов, технологичность и сроки изготовления подтверждаются производителем отдельно.</div>
-      <div class="sign"><span>Заказчик: ____________________</span><span>Подтверждение производителя: ____________________</span></div>
+      <div class="note"><b>Подтверждение заказа.</b> Стороны подтверждают, что характеристики и комплектация изделия приведены в настоящем документе и подлежат согласованию до запуска в производство. Стоимость, сроки изготовления и условия доставки согласуются отдельно.</div>
+      <section class="signatures">
+        <div class="signature"><h3>Заказчик</h3><p>ФИО: <span class="signature-line"></span></p><p>Подпись: <span class="signature-line"></span></p><p>Дата: <span class="signature-line"></span></p></div>
+        <div class="signature"><h3>Представитель производителя</h3><p>ФИО / должность: <span class="signature-line"></span></p><p>Подпись: <span class="signature-line"></span></p><p>Дата: <span class="signature-line"></span></p></div>
+      </section>
+      <div class="footer">Документ сформирован конфигуратором SOFT FURNITURE AI. Перед производством стороны проверяют и утверждают размеры, материалы и комплектность.</div>
       <button class="no-print" onclick="window.print()">Печать / Сохранить в PDF</button>
         </body></html>`);
     printWindow.document.close();printWindow.focus();
-    toastMsg("Карточка заказа сформирована");
+    printWindow.onload=()=>setTimeout(()=>{try{printWindow.focus();printWindow.print();}catch(e){}},350);
+    toastMsg("Документ подготовлен. В окне печати выберите «Сохранить как PDF».");
   }
   function configObject() {
     return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),unit:"mm"},
@@ -1147,6 +1154,7 @@
       ];
       const target=index===2?document.getElementById("materialsSection"):targets[index];
       if(target)target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
+      if(index===3)makeOrderCard();
     };
     step.addEventListener("click",activate);
     step.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate();}});
