@@ -278,7 +278,7 @@
           <div style="height:12px"></div>
           <div id="heightRangeWrap">
             <div class="label-row"><label class="label" for="heightRange">Высота изделия</label><output class="value" id="heightValue">850 мм</output></div>
-            <input class="range" id="heightRange" type="range" min="700" max="1100" step="100" value="850" aria-label="Высота изделия">
+            <input class="range" id="heightRange" type="range" min="700" max="1100" step="100" value="900" aria-label="Высота изделия">
             <div class="range-scale"><span>700 мм</span><span>1100 мм</span></div>
           </div>
           <div class="fixed-height" id="poufFixedHeight" style="display:none"><span>Высота изделия</span><strong>450 мм</strong></div>
@@ -446,7 +446,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:850,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -808,7 +808,7 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=850;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
@@ -847,7 +847,7 @@
   });
   document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
     const category=tab.dataset.category;if(category===state.category)return;
-    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=850;
+    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=900;
     document.getElementById("modelDropdown").classList.remove("open");document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded","false");
     const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=m.back;state.arm=m.arm;state.seat=m.seat;
     const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
