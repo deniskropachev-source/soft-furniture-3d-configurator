@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a24">
+  <title>3D-конфигуратор мебели — Soft Furniture AI</title>
+  <meta name="description" content="Настройте диван Soft Furniture AI: выберите размеры, спинку, боковины, сиденье и обивку.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e151d;
+      --panel: #151f2a;
+      --panel-2: #1a2632;
+      --line: #293846;
+      --text: #f2f6f9;
+      --muted: #9cabb7;
+      --blue: #58c7f5;
+      --blue-dark: #143649;
+      --green: #67d5ab;
+      --warning: #f0c177;
+      --radius: 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .topbar {
+      min-height: 72px; border-bottom: 1px solid var(--line); display:flex; align-items:center;
+      justify-content:space-between; padding: 0 30px; gap:20px; background:rgba(14,21,29,.94);
+    }
+    .brand { display:flex; align-items:center; gap:12px; min-width:220px; }
+    .brand-mark { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:var(--blue);
+      background:linear-gradient(145deg,#19374a,#152631); border:1px solid #2b5367; }
+    .brand-name { font-size:14px; letter-spacing:.11em; font-weight:750; }
+    .brand-sub { color:var(--muted); font-size:12px; margin-top:3px; }
+    .steps { display:flex; gap:8px; align-items:center; }
+    .step { display:flex; gap:9px; align-items:center; color:#8494a2; font-size:13px; white-space:nowrap; padding:9px 13px; border-radius:10px; }
+    .step.active { color:var(--text); background:#1b2b37; }
+    .step-num { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:12px; background:#273541; }
+    .step.active .step-num { background:var(--blue); color:#10212c; font-weight:800; }
+    .top-actions { display:flex; gap:9px; align-items:center; }
+    .icon-button { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:10px 12px; color:var(--muted); }
+    .page { max-width:1600px; margin:auto; padding:26px 26px 22px; }
+    .heading { display:flex; justify-content:space-between; align-items:flex-end; gap:18px; margin-bottom:20px; }
+    .eyebrow { color:var(--blue); text-transform:uppercase; font-weight:750; font-size:11px; letter-spacing:.14em; }
+    h1 { font-size:27px; letter-spacing:-.03em; margin:7px 0 5px; }
+    .intro { color:var(--muted); font-size:14px; margin:0; }
+    .model-chip { color:#b6c4ce; border:1px solid var(--line); background:#141e27; border-radius:999px; padding:9px 13px; font-size:12px; white-space:nowrap; }
+    .workspace { display:grid; grid-template-columns:320px minmax(400px,1fr) 290px; gap:16px; align-items:stretch; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+    .controls { padding:17px 16px; max-height:calc(100vh - 200px); overflow:auto; scrollbar-color:#324352 transparent; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:13px; }
+    .section-head h2 { font-size:14px; margin:0; }
+    .section-head small { color:var(--muted); font-size:11px; }
+    .control-block { border-bottom:1px solid #263541; padding:1px 0 16px; margin-bottom:16px; }
+    .control-block:last-child { border-bottom:0; margin-bottom:0; padding-bottom:0; }
+    .label-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 10px; }
+    .label { font-size:13px; font-weight:650; }
+    .value { color:var(--blue); font-size:13px; font-variant-numeric:tabular-nums; font-weight:700; }
+    .range { width:100%; accent-color:var(--blue); height:5px; cursor:pointer; }
+    .range-scale { display:flex; justify-content:space-between; color:#82919d; font-size:11px; margin-top:6px; }
+    .fixed-height { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#101820; border:1px solid #263541; border-radius:10px; }
+    .fixed-height span:first-child { font-size:12px; color:#c0ccd4; }
+    .fixed-height strong { color:#e7f2f7; font-size:13px; }
+    .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .option {
+      min-height:67px; padding:8px 8px 7px; background:#111a23; border:1px solid #293844; border-radius:11px;
+      text-align:left; transition:border-color .15s, background .15s, transform .15s;
+    }
+    .option:hover { border-color:#4b6a7c; transform:translateY(-1px); }
+    .option.selected { border-color:var(--blue); background:#142b38; box-shadow:inset 0 0 0 1px rgba(88,199,245,.14); }
+    .option-icon { display:block; height:22px; margin-bottom:5px; color:#87a3b4; }
+    .option.selected .option-icon { color:var(--blue); }
+    .option strong { display:block; font-size:11px; line-height:1.2; }
+    .option span:last-child { display:block; color:#8f9eaa; font-size:10px; margin-top:3px; }
+    .fabric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+    .fabric { aspect-ratio:1; border-radius:9px; border:2px solid transparent; position:relative; }
+    .fabric.selected { border-color:#d7f3ff; box-shadow:0 0 0 2px var(--blue); }
+    .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,rgba(0,0,0,.06) 2px 4px); }
+    .fabric-name { font-size:11px; color:var(--muted); margin-top:8px; }
+    .stage { min-height:650px; position:relative; overflow:hidden; background:
+      radial-gradient(ellipse at 50% 46%,rgba(72,119,145,.13),transparent 42%),
+      linear-gradient(160deg,#17232d 0%,#121b24 55%,#111920 100%); }
+    .stage-top { position:absolute; z-index:2; left:17px; right:17px; top:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .view-tag { border:1px solid #344653; border-radius:9px; padding:8px 10px; background:rgba(15,24,32,.76); font-size:11px; color:#bfccd5; }
+    .view-tools { display:flex; gap:6px; }
+    .view-tools button { width:34px; height:34px; border-radius:9px; border:1px solid #344653; background:rgba(15,24,32,.8); color:#c6d3db; }
+    .sofa-canvas { display:block; width:100%; height:100%; min-height:650px; touch-action:none; cursor:grab; }
+    .sofa-canvas.dragging { cursor:grabbing; }
+    .drag-hint { position:absolute; bottom:17px; left:50%; transform:translateX(-50%); color:#91a1ac; font-size:11px; background:rgba(12,18,24,.65); border:1px solid #293944; padding:8px 12px; border-radius:99px; white-space:nowrap; pointer-events:none; }
+    .summary { padding:17px; display:flex; flex-direction:column; gap:15px; }
+    .summary-title { font-size:14px; margin:0; }
+    .product-line { display:flex; align-items:center; justify-content:space-between; padding-bottom:13px; border-bottom:1px solid #293844; }
+    .product-line strong { font-size:13px; }
+    .status { color:var(--green); font-size:11px; display:flex; align-items:center; gap:6px; }
+    .status:before { content:""; width:6px; height:6px; background:var(--green); border-radius:50%; }
+    .status.bad { color:var(--warning); }
+    .status.bad:before { background:var(--warning); }
+    .compat-notice { display:none; color:#f1d2a1; background:#33291c; border:1px solid #5b482f; border-radius:10px; padding:10px 11px; font-size:11px; line-height:1.45; }
+    .summary-list { display:grid; gap:11px; }
+    .summary-item { display:flex; justify-content:space-between; gap:12px; font-size:12px; }
+    .summary-item span { color:var(--muted); }
+    .summary-item strong { text-align:right; font-weight:600; }
+    .summary-divider { height:1px; background:#293844; margin:0; }
+    .price-box { background:#101820; border:1px solid #263541; border-radius:11px; padding:12px; }
+    .price-box strong { font-size:13px; }
+    .price-box p { color:var(--muted); font-size:11px; line-height:1.45; margin:5px 0 0; }
+    .actions { display:grid; gap:8px; margin-top:auto; }
+    .btn { border:1px solid #304554; background:#192733; border-radius:10px; min-height:42px; padding:10px 12px; text-align:center; font-size:12px; font-weight:700; }
+    .btn:hover { filter:brightness(1.13); }
+    .btn:disabled { cursor:not-allowed; opacity:.48; filter:none; }
+    .btn.primary { color:#09212e; background:var(--blue); border-color:var(--blue); }
+    .btn.secondary { color:#d5e0e7; background:#18242e; }
+    .btn-group { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .fineprint { color:#788894; font-size:10px; line-height:1.5; margin:0; }
+    .toast { position:fixed; z-index:20; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none;
+      background:#e4f6fd; color:#10232d; border-radius:10px; padding:11px 15px; font-size:13px; font-weight:700; box-shadow:0 10px 35px #0007; transition:.22s; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    .mobile-toggle { display:none; }
+    .range-note { color:#7f909c; font-size:10px; line-height:1.35; margin:7px 0 0; }
+    @media (max-width:1120px) {
+      .workspace { grid-template-columns:290px minmax(350px,1fr); }
+      .summary { grid-column:1 / -1; display:grid; grid-template-columns:1.2fr 1fr 1fr; align-items:start; }
+      .summary .actions { margin-top:0; }
+      .stage,.sofa-canvas { min-height:580px; }
+    }
+    @media (max-width:720px) {
+      .topbar { padding:0 14px; min-height:62px; }
+      .brand { min-width:unset; }
+      .brand-name { font-size:12px; }
+      .brand-sub { font-size:10px; }
+      .steps { display:none; }
+      .top-actions .icon-button:first-child { display:none; }
+      .page { padding:19px 12px 14px; }
+      .heading { align-items:flex-start; flex-direction:column; margin-bottom:14px; }
+      h1 { font-size:22px; }
+      .intro { font-size:13px; }
+      .workspace { display:flex; flex-direction:column; }
+      .stage { order:0; min-height:390px; }
+      .sofa-canvas { min-height:390px; }
+      .controls { order:1; max-height:none; overflow:visible; }
+      .summary { order:2; display:flex; }
+      .stage-top { left:10px; right:10px; top:10px; }
+      .drag-hint { bottom:10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <path d="M4 13v-2.2a2.1 2.1 0 0 1 4.2 0V13h7.6v-2.2a2.1 2.1 0 0 1 4.2 0V13a2 2 0 0 1 1.5 2v3H2.5v-3A2 2 0 0 1 4 13Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M5 18v2m14-2v2M8.2 13h7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div><div class="brand-name">SOFT FURNITURE AI</div><div class="brand-sub">Клиентский конфигуратор</div></div>
+    </div>
+    <nav class="steps" aria-label="Этапы конфигурации">
+      <div class="step active"><span class="step-num">1</span>Модель</div>
+      <div class="step"><span class="step-num">2</span>Модули</div>
+      <div class="step"><span class="step-num">3</span>Материалы</div>
+      <div class="step"><span class="step-num">4</span>Результат</div>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
+      <button class="icon-button" id="helpBtn" type="button" aria-label="Справка">?</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="heading">
+      <div>
+        <div class="eyebrow">Соберите свой вариант</div>
+        <h1>Прямой диван «Линия»</h1>
+        <p class="intro">Настройте габариты, модули и обивку. Вращайте модель, чтобы рассмотреть её со всех сторон.</p>
+      </div>
+      <div class="model-chip">Демонстрационная модель · SF-01</div>
+    </div>
+
+    <div class="workspace">
+      <aside class="panel controls" aria-label="Параметры конфигурации">
+        <div class="section-head"><h2>Параметры</h2><small>Шаг размеров: 100 мм</small></div>
+        <section class="control-block">
+          <div class="label-row"><label class="label" for="widthRange">Ширина</label><output class="value" id="widthValue">2000 мм</output></div>
+          <input class="range" id="widthRange" type="range" min="1600" max="2600" step="100" value="2000" aria-label="Ширина дивана">
+          <div class="range-scale"><span>1600 мм</span><span>2600 мм</span></div>
+          <p class="range-note">Демонстрационный диапазон. Для каждой модели задаётся отдельно.</p>
+          <div style="height:13px"></div>
+          <div class="label-row"><label class="label" for="depthRange">Глубина</label><output class="value" id="depthValue">900 мм</output></div>
+          <input class="range" id="depthRange" type="range" min="800" max="1100" step="100" value="900" aria-label="Глубина дивана">
+          <div class="range-scale"><span>800 мм</span><span>1100 мм</span></div>
+          <p class="range-note">Демонстрационный диапазон. Фиксируется правилами выбранной модели.</p>
+          <div style="height:12px"></div>
+          <div class="fixed-height"><span>Высота изделия</span><strong>850 мм · фиксирована</strong></div>
+        </section>
+
+        <section class="control-block">
+          <div class="section-head"><h2>Спинка</h2><small>5 вариантов</small></div>
+          <div class="options" id="backOptions"></div>
+        </section>
+        <section class="control-block">
+          <div class="section-head"><h2>Боковины</h2><small>5 вариантов</small></div>
+          <div class="options" id="armOptions"></div>
+        </section>
+        <section class="control-block">
+          <div class="section-head"><h2>Сиденье</h2><small>5 вариантов</small></div>
+          <div class="options" id="seatOptions"></div>
+        </section>
+        <section class="control-block">
+          <div class="section-head"><h2>Цвет обивки</h2><small>Выберите оттенок</small></div>
+          <div class="fabric-grid" id="fabricOptions"></div>
+          <div class="fabric-name" id="fabricName">Туман · рогожка</div>
+        </section>
+      </aside>
+
+      <section class="panel stage" aria-label="3D-предпросмотр дивана">
+        <div class="stage-top">
+          <div class="view-tag">3D-предпросмотр · SF-01</div>
+          <div class="view-tools">
+            <button type="button" id="rotateLeft" title="Повернуть влево" aria-label="Повернуть влево">↶</button>
+            <button type="button" id="resetView" title="Сбросить ракурс" aria-label="Сбросить ракурс">◎</button>
+            <button type="button" id="rotateRight" title="Повернуть вправо" aria-label="Повернуть вправо">↷</button>
+          </div>
+        </div>
+        <canvas class="sofa-canvas" id="sofaCanvas" role="img" aria-label="Интерактивная трёхмерная модель дивана"></canvas>
+        <div class="drag-hint">Зажмите и перетащите, чтобы вращать модель</div>
+      </section>
+
+      <aside class="panel summary" aria-label="Сводка конфигурации">
+        <div class="product-line">
+          <strong>Ваша конфигурация</strong>
+          <span class="status" id="compatState">Совместимо</span>
+        </div>
+        <div class="summary-list">
+          <div class="summary-item"><span>Модель</span><strong>Диван «Линия»</strong></div>
+          <div class="summary-item"><span>Ширина</span><strong id="sumWidth">2000 мм</strong></div>
+          <div class="summary-item"><span>Глубина</span><strong id="sumDepth">900 мм</strong></div>
+          <div class="summary-item"><span>Высота</span><strong>850 мм</strong></div>
+          <div class="summary-item"><span>Спинка</span><strong id="sumBack">Прямая</strong></div>
+          <div class="summary-item"><span>Боковины</span><strong id="sumArm">Классика</strong></div>
+          <div class="summary-item"><span>Сиденье</span><strong id="sumSeat">Две подушки</strong></div>
+          <div class="summary-item"><span>Обивка</span><strong id="sumFabric">Туман</strong></div>
+        </div>
+        <div class="compat-notice" id="compatNotice" role="status" aria-live="polite"></div>
+        <hr class="summary-divider">
+        <div class="price-box">
+          <strong>Стоимость уточняется</strong>
+          <p>Расчёт цены подключим к каталогу материалов и правилам производства.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="saveConfig" type="button">Сохранить конфигурацию</button>
+          <div class="btn-group">
+            <button class="btn secondary" id="exportJpg" type="button">Скачать JPG</button>
+            <button class="btn secondary" id="exportObj" type="button">Скачать OBJ</button>
+          </div>
+          <p class="fineprint">Экспорт и сохранение работают в этом прототипе локально в браузере.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const HEIGHT = 850;
+  const backVariants = [
+    {name:"Прямая", sub:"ровная линия", height:410, tilt:0},
+    {name:"Низкая", sub:"лаконичный профиль", height:315, tilt:0},
+    {name:"Высокая", sub:"выраженная опора", height:480, tilt:0},
+    {name:"Подушки", sub:"раздельные секции", height:390, tilt:0, split:true},
+    {name:"Наклонная", sub:"мягкий наклон", height:405, tilt:70}
+  ];
+  const armVariants = [
+    {name:"Классика", sub:"средняя ширина", width:150, height:500},
+    {name:"Тонкая", sub:"компактная", width:95, height:480},
+    {name:"Широкая", sub:"мягкая опора", width:220, height:490},
+    {name:"Низкая", sub:"открытый силуэт", width:155, height:390},
+    {name:"Высокая", sub:"выразительный профиль", width:145, height:555}
+  ];
+  const seatVariants = [
+    {name:"Одна подушка", sub:"цельный модуль", count:1, style:"plain"},
+    {name:"Две подушки", sub:"разделённое сиденье", count:2, style:"plain"},
+    {name:"Три подушки", sub:"модульная посадка", count:3, style:"plain"},
+    {name:"Стёжка", sub:"декоративные швы", count:2, style:"stitched"},
+    {name:"Низкий профиль", sub:"ровная посадка", count:2, style:"low"}
+  ];
+  const fabrics = [
+    {name:"Туман", color:"#87939a", light:"#b1bdc2"},
+    {name:"Графит", color:"#3f4a53", light:"#65717a"},
+    {name:"Песок", color:"#b39c7c", light:"#d2bea0"},
+    {name:"Хвоя", color:"#526b62", light:"#789187"},
+    {name:"Океан", color:"#476679", light:"#7795a7"},
+    {name:"Терракота", color:"#a96652", light:"#ce8c74"}
+  ];
+  const state = {width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1};
+  const canvas = document.getElementById("sofaCanvas");
+  const ctx = canvas.getContext("2d");
+  const toast = document.getElementById("toast");
+  let toastTimer = 0;
+  let dragging = false, lastX = 0;
+
+  const iconSvg = '<svg width="40" height="23" viewBox="0 0 40 23" fill="none" aria-hidden="true"><path d="M5 13V9.5a3 3 0 0 1 6 0V13h18V9.5a3 3 0 0 1 6 0V13a3 3 0 0 1 2.5 3V19h-33v-3A3 3 0 0 1 5 13Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 19v2m24-2v2M11 13h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  function makeOptions(containerId, list, selected, type) {
+    const root = document.getElementById(containerId);
+    root.innerHTML = "";
+    list.forEach((v,i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "option" + (i===selected ? " selected" : "");
+      b.setAttribute("aria-pressed", i===selected ? "true" : "false");
+      b.innerHTML = '<span class="option-icon">'+iconSvg+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
+      b.addEventListener("click", () => { state[type]=i; refresh(); });
+      root.appendChild(b);
+    });
+  }
+  function makeFabrics() {
+    const root = document.getElementById("fabricOptions");
+    root.innerHTML = "";
+    fabrics.forEach((f,i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fabric" + (i===state.fabric ? " selected" : "");
+      b.style.background = "linear-gradient(145deg,"+f.light+","+f.color+" 70%,#27323a)";
+      b.title = f.name + " · рогожка";
+      b.setAttribute("aria-label", "Обивка "+f.name);
+      b.setAttribute("aria-pressed", i===state.fabric ? "true":"false");
+      b.addEventListener("click",()=>{state.fabric=i; refresh();});
+      root.appendChild(b);
+    });
+  }
+  function compatibilityIssues() {
+    const issues=[];
+    const innerWidth=state.width-2*armVariants[state.arm].width;
+    const seat=seatVariants[state.seat];
+    const minSeatWidth=seat.count===1?700:(seat.count===2?560:400);
+    const seatWidth=Math.floor(innerWidth/seat.count);
+    if(seatWidth<minSeatWidth) {
+      issues.push("Для выбранного сиденья нужно не менее "+minSeatWidth+" мм на модуль; сейчас около "+seatWidth+" мм.");
+    }
+    const back=backVariants[state.back];
+    if(back.split) {
+      const backCount=Math.max(2,Math.min(4,Math.round(innerWidth/520)));
+      const backWidth=Math.floor(innerWidth/backCount);
+      if(backWidth<420) issues.push("Подушки спинки получаются уже 420 мм. Увеличьте ширину или выберите другую спинку.");
+    }
+    return issues;
+  }
+  function refresh() {
+    document.getElementById("widthValue").textContent=state.width+" мм";
+    document.getElementById("depthValue").textContent=state.depth+" мм";
+    document.getElementById("sumWidth").textContent=state.width+" мм";
+    document.getElementById("sumDepth").textContent=state.depth+" мм";
+    document.getElementById("sumBack").textContent=backVariants[state.back].name;
+    document.getElementById("sumArm").textContent=armVariants[state.arm].name;
+    document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
+    document.getElementById("sumFabric").textContent=fabrics[state.fabric].name;
+    document.getElementById("fabricName").textContent=fabrics[state.fabric].name+" · рогожка";
+    const issues=compatibilityIssues();
+    const compatState=document.getElementById("compatState");
+    const notice=document.getElementById("compatNotice");
+    compatState.textContent=issues.length ? "Проверьте сочетание" : "Совместимо";
+    compatState.classList.toggle("bad",issues.length>0);
+    notice.style.display=issues.length ? "block" : "none";
+    notice.textContent=issues.join(" ");
+    document.getElementById("saveConfig").disabled=issues.length>0;
+    document.getElementById("exportObj").disabled=issues.length>0;
+    document.getElementById("exportJpg").disabled=issues.length>0;
+    makeOptions("backOptions",backVariants,state.back,"back");
+    makeOptions("armOptions",armVariants,state.arm,"arm");
+    makeOptions("seatOptions",seatVariants,state.seat,"seat");
+    makeFabrics();
+    render();
+  }
+  function toastMsg(text) {
+    toast.textContent=text; toast.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);
+  }
+  function addBox(meshes,name,cx,cy,cz,w,d,h,color,topColor,tilt) {
+    const slant=tilt||0;
+    const v=[
+      [cx-w/2,cy-d/2,cz],[cx+w/2,cy-d/2,cz],[cx-w/2,cy+d/2,cz],[cx+w/2,cy+d/2,cz],
+      [cx-w/2,cy-d/2-slant,cz+h],[cx+w/2,cy-d/2-slant,cz+h],[cx-w/2,cy+d/2-slant,cz+h],[cx+w/2,cy+d/2-slant,cz+h]
+    ];
+    meshes.push({name,v,faces:[[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]],color,topColor:topColor||color});
+  }
+  function buildMeshes() {
+    const meshes=[], W=state.width, D=state.depth, arm=armVariants[state.arm], back=backVariants[state.back], seat=seatVariants[state.seat];
+    const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
+    const base=230, cushionH=155, seatZ=base;
+    const fabric=fabrics[state.fabric];
+    addBox(meshes,"Каркас сиденья",0,0,150,W-35,D-50,150,"#4c5961","#76858d",0);
+    addBox(meshes,"Левая боковина",-W/2+arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
+    addBox(meshes,"Правая боковина",W/2-arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
+    addBox(meshes,"Верх сиденья",0,frontY-40,seatZ,innerW,D-150,cushionH,fabric.color,fabric.light,0);
+    if (seat.count>1) {
+      const sw=innerW/seat.count;
+      for(let i=0;i<seat.count;i++) {
+        const x=-innerW/2+sw*(i+.5);
+        addBox(meshes,"Подушка сиденья "+(i+1),x,frontY-((D-150)/2)-75,seatZ+145,sw-14,D-165,75,fabric.color,fabric.light,0);
+        if(seat.style==="stitched") {
+          addBox(meshes,"Декоративная вставка "+(i+1),x,frontY-((D-150)/2)-75,seatZ+220,5,D-195,2,"#d1d7d9","#e1e6e7",0);
+        }
+      }
+    } else {
+      addBox(meshes,"Единая подушка сиденья",0,frontY-((D-150)/2)-75,seatZ+145,innerW-10,D-165,75,fabric.color,fabric.light,0);
+    }
+    const backDepth=155;
+    const backCenterY=rearY+backDepth/2+25;
+    const backBottom=base+cushionH+12;
+    if(back.split) {
+      const count=Math.max(2,Math.min(4,Math.round(innerW/520)));
+      const bw=innerW/count;
+      for(let i=0;i<count;i++) addBox(meshes,"Подушка спинки "+(i+1),-innerW/2+bw*(i+.5),backCenterY,backBottom,bw-18,backDepth,back.height,fabric.color,fabric.light,back.tilt);
+    } else {
+      addBox(meshes,"Спинка",0,backCenterY,backBottom,innerW,backDepth,back.height,fabric.color,fabric.light,back.tilt);
+    }
+    const legColor="#26333b";
+    [[-W/2+110,frontY-100], [W/2-110,frontY-100],[-W/2+110,rearY+100],[W/2-110,rearY+100]].forEach((p,i)=>{
+      addBox(meshes,"Опора "+(i+1),p[0],p[1],0,58,58,90,legColor,"#46545d",0);
+    });
+    return meshes;
+  }
+  function cameraProject(point, yaw, scale) {
+    const cos=Math.cos(yaw), sin=Math.sin(yaw);
+    const x=point[0]*cos-point[1]*sin;
+    const y=point[0]*sin+point[1]*cos;
+    const pitch=.69;
+    return {x:x*scale, y:-(point[2]*Math.cos(pitch)-y*Math.sin(pitch))*scale, depth:y*Math.cos(pitch)+point[2]*Math.sin(pitch)};
+  }
+  function hexRgb(hex) {
+    const s=hex.replace("#","");
+    return [parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16)];
+  }
+  function shade(hex,amount) {
+    const rgb=hexRgb(hex), k=Math.max(.35,Math.min(1.28,amount));
+    return "rgb("+rgb.map(x=>Math.max(0,Math.min(255,Math.round(x*k)))).join(",")+")";
+  }
+  function render() {
+    if(!canvas||!ctx) return;
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height) return;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(rect.width*dpr); canvas.height=Math.round(rect.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const w=rect.width,h=rect.height;
+    ctx.clearRect(0,0,w,h);
+    const meshes=buildMeshes();
+    const all=meshes.flatMap(m=>m.v.map(p=>cameraProject(p,state.yaw,1)));
+    const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
+    const minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
+    const scale=Math.min((w*.78)/(maxX-minX),(h*.63)/(maxY-minY))*state.zoom;
+    const cx=w/2-(minX+maxX)*scale/2;
+    const cy=h*.58-(minY+maxY)*scale/2;
+    const project=p=>{const q=cameraProject(p,state.yaw,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
+    ctx.save();
+    ctx.fillStyle="rgba(0,0,0,.24)";
+    ctx.beginPath(); ctx.ellipse(w/2,h*.80,w*.30,22,0,0,Math.PI*2);ctx.fill();
+    const drawn=[];
+    meshes.forEach(mesh=>{
+      mesh.faces.forEach((face,fi)=>{
+        const pts=face.map(i=>project(mesh.v[i]));
+        const depth=pts.reduce((a,p)=>a+p.depth,0)/pts.length;
+        const a=mesh.v[face[0]],b=mesh.v[face[1]],c=mesh.v[face[2]];
+        const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+        const nz=ux*vy-uy*vx;
+        const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz;
+        const light=.62+Math.max(0,(nx*(-.45)+ny*(-.68)+nz*.75)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1))*.48;
+        let col=(fi===1?mesh.topColor:mesh.color);
+        if(mesh.name.indexOf("сиденья")>=0||mesh.name.indexOf("Подушка")>=0||mesh.name==="Спинка"||mesh.name.indexOf("Единая подушка")>=0) col=(fi===1?fabrics[state.fabric].light:fabrics[state.fabric].color);
+        drawn.push({pts,depth,col:shade(col,light)});
+      });
+    });
+    drawn.sort((a,b)=>a.depth-b.depth);
+    drawn.forEach(face=>{
+      ctx.beginPath();ctx.moveTo(face.pts[0].x,face.pts[0].y);
+      for(let i=1;i<face.pts.length;i++)ctx.lineTo(face.pts[i].x,face.pts[i].y);
+      ctx.closePath();ctx.fillStyle=face.col;ctx.fill();
+      ctx.strokeStyle="rgba(11,20,27,.56)";ctx.lineWidth=1;ctx.stroke();
+    });
+    // Fine seams on seat cushions, rendered over the main silhouette.
+    const bw=state.width-2*armVariants[state.arm].width;
+    const seats=seatVariants[state.seat].count;
+    if(seats>1) {
+      ctx.strokeStyle="rgba(24,37,44,.48)";ctx.lineWidth=1;
+      for(let i=1;i<seats;i++) {
+        const x=-bw/2+bw*i/seats;
+        const p1=project([x,state.depth/2-155,385]),p2=project([x,-state.depth/2+45,385]);
+        ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function configObject() {
+    return {schemaVersion:1,product:{id:"SF-01",name:"Диван «Линия»"},dimensions:{width:state.width,depth:state.depth,height:HEIGHT,unit:"mm"},
+      modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
+      upholstery:{name:fabrics[state.fabric].name,material:"рогожка",color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
+  }
+  function saveConfig() {
+    const config=configObject();
+    try { localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config)); }
+    catch(e) { toastMsg("Браузер не разрешил локальное сохранение"); return; }
+    const blob=new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="soft-furniture-SF-01-config.json";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    toastMsg("Конфигурация сохранена в JSON и в браузере");
+  }
+  function exportJpg() {
+    render();
+    const url=canvas.toDataURL("image/jpeg",.94);
+    const a=document.createElement("a");a.href=url;a.download="soft-furniture-SF-01.jpg";a.click();
+    toastMsg("Изображение JPG скачано");
+  }
+  function exportObj() {
+    const meshes=buildMeshes();let out="# Soft Furniture AI configurator prototype\n# Units: millimeters\n";
+    let offset=1;
+    meshes.forEach(mesh=>{
+      out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\n";
+      mesh.v.forEach(p=>{out+="v "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+p[2].toFixed(2)+"\n";});
+      mesh.faces.forEach(f=>{out+="f "+f.map(i=>i+offset).join(" ")+"\n";});
+      offset+=mesh.v.length;
+    });
+    const blob=new Blob([out],{type:"text/plain"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="soft-furniture-SF-01.obj";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    toastMsg("3D-модель OBJ скачана");
+  }
+  function reset() {
+    state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;
+    document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").value=state.depth;refresh();toastMsg("Параметры сброшены");
+  }
+  function loadSavedConfig() {
+    try {
+      const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
+      if(!saved||saved.schemaVersion!==1||!saved.dimensions) return;
+      const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
+      if(width>=1600&&width<=2600&&width%100===0) state.width=width;
+      if(depth>=800&&depth<=1100&&depth%100===0) state.depth=depth;
+      const b=backVariants.findIndex(x=>x.name===saved.modules.back);
+      const a=armVariants.findIndex(x=>x.name===saved.modules.arms);
+      const se=seatVariants.findIndex(x=>x.name===saved.modules.seat);
+      const f=fabrics.findIndex(x=>x.name===saved.upholstery.name);
+      if(b>=0)state.back=b;if(a>=0)state.arm=a;if(se>=0)state.seat=se;if(f>=0)state.fabric=f;
+    } catch(_) {}
+    document.getElementById("widthRange").value=state.width;
+    document.getElementById("depthRange").value=state.depth;
+  }
+  document.getElementById("widthRange").addEventListener("input",e=>{state.width=Number(e.target.value);refresh();});
+  document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
+  document.getElementById("saveConfig").addEventListener("click",saveConfig);
+  document.getElementById("exportJpg").addEventListener("click",exportJpg);
+  document.getElementById("exportObj").addEventListener("click",exportObj);
+  document.getElementById("resetTop").addEventListener("click",reset);
+  document.getElementById("resetView").addEventListener("click",()=>{state.yaw=-.74;state.zoom=1;render();});
+  document.getElementById("rotateLeft").addEventListener("click",()=>{state.yaw-=.22;render();});
+  document.getElementById("rotateRight").addEventListener("click",()=>{state.yaw+=.22;render();});
+  document.getElementById("helpBtn").addEventListener("click",()=>toastMsg("Параметры и диапазоны демонстрационные; инженерные правила подключим следующим этапом."));
+  canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener("pointermove",e=>{if(!dragging)return;state.yaw+=(e.clientX-lastX)*.009;lastX=e.clientX;render();});
+  canvas.addEventListener("pointerup",e=>{dragging=false;canvas.classList.remove("dragging");try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
+  canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.classList.remove("dragging");});
+  window.addEventListener("resize",render);
+  loadSavedConfig();
+  refresh();
+})();
+</script>
+</body>
+</html>
