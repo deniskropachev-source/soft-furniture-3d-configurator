@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="71">
+  <meta name="app-build-version" content="72">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1276,14 +1276,58 @@
   }
   function exportJpg() {
     render();
-    const whiteCanvas=document.createElement("canvas");
-    whiteCanvas.width=Math.max(1,canvas.width);whiteCanvas.height=Math.max(1,canvas.height);
-    const whiteCtx=whiteCanvas.getContext("2d");
-    whiteCtx.fillStyle="#ffffff";whiteCtx.fillRect(0,0,whiteCanvas.width,whiteCanvas.height);
-    if(canvas.width&&canvas.height)whiteCtx.drawImage(canvas,0,0);
-    const url=whiteCanvas.toDataURL("image/jpeg",.94);
-    const a=document.createElement("a");a.href=url;a.download="soft-furniture-SF-01.jpg";a.click();
-    toastMsg("Изображение JPG на белом фоне скачано");
+    const cfg=configObject();
+    const pageW=1240,pageH=1754;
+    const page=document.createElement("canvas");page.width=pageW;page.height=pageH;
+    const g=page.getContext("2d");
+    g.fillStyle="#ffffff";g.fillRect(0,0,pageW,pageH);
+    g.fillStyle="#132b3b";g.fillRect(0,0,pageW,18);
+    g.fillStyle="#1d3444";g.beginPath();g.roundRect(64,42,58,58,12);g.fill();
+    g.fillStyle="#ffffff";g.font="bold 25px Arial";g.textAlign="center";g.fillText("SF",93,80);g.textAlign="left";
+    g.fillStyle="#1d3444";g.font="bold 25px Arial";g.fillText("SOFT FURNITURE AI",140,67);
+    g.fillStyle="#71808a";g.font="16px Arial";g.fillText("КЛИЕНТСКИЙ КОНФИГУРАТОР МЯГКОЙ МЕБЕЛИ",140,94);
+    g.fillStyle="#eaf2f6";g.beginPath();g.roundRect(930,48,246,42,10);g.fill();
+    g.fillStyle="#24465b";g.font="bold 16px Arial";g.textAlign="center";g.fillText("КАРТОЧКА ЗАКАЗА · A4",1053,75);g.textAlign="left";
+    g.fillStyle="#172b3a";g.font="bold 38px Arial";g.fillText("Карточка заказа мебели",64,158);
+    g.fillStyle="#5d6b75";g.font="20px Arial";g.fillText("Общий вид изделия и общие габариты",64,196);
+    const now=new Date();
+    const orderNo="SF-"+now.toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+    g.fillStyle="#5d6b75";g.font="17px Arial";g.fillText("Заказ "+orderNo+"   ·   "+now.toLocaleString("ru-RU"),64,229);
+    g.strokeStyle="#dce3e8";g.lineWidth=2;g.beginPath();g.moveTo(64,252);g.lineTo(1176,252);g.stroke();
+    let crop={x:0,y:0,w:Math.max(1,canvas.width),h:Math.max(1,canvas.height)};
+    if(canvas.width&&canvas.height){
+      const pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+      let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
+      for(let py=0;py<canvas.height;py++)for(let px=0;px<canvas.width;px++){
+        if(pixels[(py*canvas.width+px)*4+3]>160){left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py);}
+      }
+      if(right>=left&&bottom>=top){
+        const pad=Math.max(12,Math.round(Math.max(right-left+1,bottom-top+1)*.07));
+        const x=Math.max(0,left-pad),y=Math.max(0,top-pad),rgt=Math.min(canvas.width,right+pad+1),btm=Math.min(canvas.height,bottom+pad+1);
+        crop={x,y,w:rgt-x,h:btm-y};
+      }
+    }
+    const model=document.createElement("canvas");model.width=crop.w;model.height=crop.h;
+    const mg=model.getContext("2d");mg.fillStyle="#ffffff";mg.fillRect(0,0,model.width,model.height);
+    if(canvas.width&&canvas.height)mg.drawImage(canvas,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
+    g.fillStyle="#f4f7f9";g.beginPath();g.roundRect(64,276,1112,490,16);g.fill();
+    g.strokeStyle="#dce5eb";g.lineWidth=2;g.stroke();
+    g.fillStyle="#153b55";g.font="bold 23px Arial";g.fillText("МОДЕЛЬ, ОБЩИЕ ГАБАРИТЫ",88,315);
+    const scale=Math.min(1000/Math.max(1,model.width),310/Math.max(1,model.height));
+    const iw=model.width*scale,ih=model.height*scale;
+    g.fillStyle="#ffffff";g.fillRect(88,334,1064,340);
+    g.drawImage(model,(pageW-iw)/2,344+(320-ih)/2,iw,ih);
+    g.fillStyle="#71808a";g.font="bold 15px Arial";g.fillText("МОДЕЛЬ",90,710);
+    g.fillStyle="#202b34";g.font="bold 25px Arial";g.fillText(cfg.product.name,90,741);
+    g.fillStyle="#e5edf2";g.beginPath();g.roundRect(650,691,502,54,10);g.fill();
+    g.fillStyle="#63717b";g.font="bold 13px Arial";g.fillText("ОБЩИЕ ГАБАРИТЫ",670,713);
+    g.fillStyle="#153b55";g.font="bold 19px Arial";g.fillText(cfg.dimensions.width+" × "+cfg.dimensions.depth+" × "+cfg.dimensions.height+" мм",670,735);
+    g.fillStyle="#dce3e8";g.fillRect(64,1672,1112,1);
+    g.fillStyle="#71808a";g.font="16px Arial";g.fillText("SOFT FURNITURE AI  ·  "+orderNo,64,1705);
+    g.textAlign="right";g.fillText("Формат A4  |  JPG",1176,1705);g.textAlign="left";
+    const url=page.toDataURL("image/jpeg",.95);
+    const a=document.createElement("a");a.href=url;a.download="soft-furniture-order-A4.jpg";a.click();
+    toastMsg("Карточка модели JPG в формате A4 скачана");
   }
   function makeFabricTextureDataUrl() {
     const c=document.createElement("canvas");c.width=512;c.height=512;
