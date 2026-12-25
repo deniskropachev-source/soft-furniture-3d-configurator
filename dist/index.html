@@ -105,6 +105,18 @@
     .fabric.selected { border-color:#d7f3ff; box-shadow:0 0 0 2px var(--blue); }
     .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,rgba(0,0,0,.06) 2px 4px); }
     .fabric-name { font-size:11px; color:var(--muted); margin-top:8px; }
+    .fabric-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .fabric-type { display:flex; align-items:center; gap:9px; min-height:54px; padding:8px; border:1px solid #2c3c48; border-radius:9px; background:#111b24; color:#cbd7df; text-align:left; }
+    .fabric-type.selected { border-color:var(--blue); background:#142b38; box-shadow:inset 0 0 0 1px rgba(88,199,245,.2); }
+    .fabric-type-mark { width:30px; height:30px; flex:0 0 30px; border-radius:7px; border:1px solid rgba(255,255,255,.18); background:repeating-linear-gradient(45deg,#9aa8ae 0 2px,#667781 2px 4px); }
+    .fabric-type[data-type="velour"] .fabric-type-mark { background:radial-gradient(circle at 35% 30%,#a8b1b5,#596872 72%); }
+    .fabric-type[data-type="chenille"] .fabric-type-mark { background:repeating-linear-gradient(0deg,#a3a69c 0 3px,#6e7b78 3px 5px); }
+    .fabric-type[data-type="jacquard"] .fabric-type-mark { background:repeating-linear-gradient(45deg,#b4a68c 0 3px,#6f7b76 3px 5px,repeating-linear-gradient(-45deg,transparent 0 3px,#8e9a91 3px 5px)); }
+    .fabric-type[data-type="microfiber"] .fabric-type-mark { background:radial-gradient(#9da9ad 1px,#65727a 2px); background-size:4px 4px; }
+    .fabric-type[data-type="eco-leather"] .fabric-type-mark { background:linear-gradient(135deg,#9d8a78,#4e4844); }
+    .fabric-type strong { display:block; font-size:11px; }
+    .fabric-type small { display:block; color:#8f9eaa; font-size:9px; margin-top:3px; }
+    .material-subhead { display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px; font-size:11px; color:#b9c7d1; }
     .stage { min-height:650px; position:relative; overflow:hidden; background:
       radial-gradient(ellipse at 50% 46%,rgba(72,119,145,.13),transparent 42%),
       linear-gradient(160deg,#17232d 0%,#121b24 55%,#111920 100%); }
@@ -301,6 +313,14 @@
           <div class="section-head"><h2>Сиденье</h2><small>5 вариантов</small></div>
           <div class="options" id="seatOptions"></div>
         </section>
+        <section class="control-block" id="materialsSection">
+          <div class="section-head"><h2>Материалы</h2><small>Обивочные ткани</small></div>
+          <div class="material-subhead"><span>Тип ткани</span><span id="fabricTypeHint">Выберите материал</span></div>
+          <div class="fabric-types" id="fabricTypeOptions"></div>
+          <div class="material-subhead"><span>Цвет ткани</span><span>6 оттенков</span></div>
+          <div class="fabric-grid" id="fabricOptions"></div>
+          <div class="fabric-name" id="fabricName">Рогожка · Туман</div>
+        </section>
       </aside>
 
       <section class="panel stage" aria-label="3D-предпросмотр дивана">
@@ -443,6 +463,14 @@
     {name:"Стёжка", sub:"декоративные швы", count:2, style:"stitched"},
     {name:"Низкий профиль", sub:"ровная посадка", count:2, style:"low"}
   ];
+  const fabricTypes = [
+    {id:"rogozhka",name:"Рогожка",sub:"плотное плетение"},
+    {id:"velour",name:"Велюр",sub:"мягкий ворс"},
+    {id:"chenille",name:"Шенилл",sub:"объёмная фактура"},
+    {id:"jacquard",name:"Жаккард",sub:"узорное переплетение"},
+    {id:"microfiber",name:"Микрофибра",sub:"гладкая поверхность"},
+    {id:"eco-leather",name:"Экокожа",sub:"гладкая отделка"}
+  ];
   const fabrics = [
     {name:"Туман", color:"#87939a", light:"#b1bdc2"},
     {name:"Графит", color:"#3f4a53", light:"#65717a"},
@@ -451,7 +479,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,fabricType:0,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -496,6 +524,20 @@
       root.appendChild(b);
     });
   }
+  function makeFabricTypes() {
+    const root=document.getElementById("fabricTypeOptions");
+    root.innerHTML="";
+    fabricTypes.forEach((f,i)=>{
+      const b=document.createElement("button");
+      b.type="button";b.className="fabric-type"+(i===state.fabricType?" selected":"");
+      b.dataset.type=f.id;b.disabled=state.photoMode;
+      b.setAttribute("aria-pressed",i===state.fabricType?"true":"false");
+      b.innerHTML='<span class="fabric-type-mark" aria-hidden="true"></span><span><strong>'+f.name+'</strong><small>'+f.sub+'</small></span>';
+      b.addEventListener("click",()=>{state.fabricType=i;refresh();});
+      root.appendChild(b);
+    });
+    document.getElementById("fabricTypeHint").textContent=fabricTypes[state.fabricType].name;
+  }
   function makeFabrics() {
     const root = document.getElementById("fabricOptions");
     root.innerHTML = "";
@@ -505,12 +547,13 @@
       b.className = "fabric" + (i===state.fabric ? " selected" : "");
       b.disabled = state.photoMode;
       b.style.background = "linear-gradient(145deg,"+f.light+","+f.color+" 70%,#27323a)";
-      b.title = f.name + " · рогожка";
+      b.title = f.name + " · " + fabricTypes[state.fabricType].name;
       b.setAttribute("aria-label", "Обивка "+f.name);
       b.setAttribute("aria-pressed", i===state.fabric ? "true":"false");
       b.addEventListener("click",()=>{state.fabric=i; refresh();});
       root.appendChild(b);
     });
+    document.getElementById("fabricName").textContent=fabricTypes[state.fabricType].name+" · "+fabrics[state.fabric].name;
   }
   function compatibilityIssues() {
     const issues=[];
@@ -553,7 +596,7 @@
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
-    document.getElementById("sumFabric").textContent=fabrics[state.fabric].name;
+    document.getElementById("sumFabric").textContent=fabricTypes[state.fabricType].name+" · "+fabrics[state.fabric].name;
     document.getElementById("widthRange").disabled=state.photoMode;
     document.getElementById("depthRange").disabled=state.photoMode;
     const issues=compatibilityIssues();
@@ -580,6 +623,8 @@
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
+    makeFabricTypes();
+    makeFabrics();
     render();
   }
   function toastMsg(text) {
@@ -818,7 +863,7 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.fabricType=0;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
