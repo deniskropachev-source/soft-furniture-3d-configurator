@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="56">
+  <meta name="app-build-version" content="57">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -925,10 +925,17 @@
     const w=rect.width,h=rect.height;
     ctx.clearRect(0,0,w,h);
     const meshes=buildMeshes();
-    const all=meshes.flatMap(m=>m.v.map(p=>cameraProject(p,state.yaw,1)));
     let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-    for(const p of all){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}
-    const scale=Math.min((w*.78)/(maxX-minX),(h*.63)/(maxY-minY))*state.zoom;
+    for(const mesh of meshes){
+      for(const vertex of mesh.v){
+        const p=cameraProject(vertex,state.yaw,1);
+        if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;
+        if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;
+      }
+    }
+    if(!Number.isFinite(minX)||!Number.isFinite(minY))return;
+    const boundsW=Math.max(1,maxX-minX),boundsH=Math.max(1,maxY-minY);
+    const scale=Math.min((w*.78)/boundsW,(h*.63)/boundsH)*state.zoom;
     const cx=w/2-(minX+maxX)*scale/2;
     const cy=h*.33-(minY+maxY)*scale/2;
     const project=p=>{const q=cameraProject(p,state.yaw,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
@@ -1334,7 +1341,7 @@
     photoBackdrop.classList.remove("open");
     photoBackdrop.setAttribute("aria-hidden","true");
   }
-  document.getElementById("openPhoto").addEventListener("click",openPhotoDialog);
+  document.getElementById("openPhoto")?.addEventListener("click",openPhotoDialog);
   document.getElementById("closePhoto").addEventListener("click",closePhotoDialog);
   photoBackdrop.addEventListener("click",event=>{if(event.target===photoBackdrop)closePhotoDialog();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&photoBackdrop.classList.contains("open"))closePhotoDialog();});
@@ -1408,7 +1415,7 @@
       baseline = html;
     } catch (_) {} finally { checking = false; }
   }
-  setInterval(checkForUpdate, 15000);
+  setInterval(checkForUpdate, 60000);
   document.addEventListener("visibilitychange", checkForUpdate);
   window.addEventListener("focus", checkForUpdate);
   checkForUpdate();
