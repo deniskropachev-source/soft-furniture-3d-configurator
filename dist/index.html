@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="96">
+  <meta name="app-build-version" content="97">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -848,6 +848,18 @@
       html='<h2>Документы и экспорт</h2><p class="result-lead">Подготовка материалов по текущей конфигурации.</p><div class="result-panel-grid">'+card("Карточка заказа","PDF","Характеристики, комплектация, материалы и поля для подписей сторон")+card("Изображение","JPG","Визуальное представление изделия")+card("3D-модель","OBJ","Экспорт доступной геометрии конфигуратора")+card("Конфигурация","Ссылка","Передача выбранных параметров")+'</div><div class="result-doc-actions"><button class="btn primary" type="button" data-result-action="order">Сформировать карточку заказа PDF</button><button class="btn secondary" type="button" data-result-action="jpg">Скачать JPG</button><button class="btn secondary" type="button" data-result-action="obj">Скачать OBJ</button><button class="btn secondary" type="button" data-result-action="share">Скопировать ссылку</button></div><div class="result-note">PDF сохраняется только после нажатия кнопки формирования карточки заказа. Файлы формируются в текущем браузере.</div>';
     }
     panel.innerHTML=html;
+    // The result content is rebuilt on every section switch, so bind the newly-created controls here.
+    panel.querySelectorAll("[data-result-action]").forEach(button=>{
+      button.addEventListener("click",event=>{
+        event.preventDefault();
+        const action=button.dataset.resultAction;
+        if(action==="order")runButtonAction(makeOrderCard,"Формирование карточки заказа");
+        else if(action==="jpg")runButtonAction(exportJpg,"Скачивание JPG");
+        else if(action==="obj")runButtonAction(exportObj,"Скачивание OBJ");
+        else if(action==="share")runButtonAction(shareConfig,"Копирование ссылки");
+        else toastMsg("Неизвестное действие кнопки: "+String(action||"не задано"));
+      });
+    });
   }
   function refresh() {
     // Keep saved/catalog selections within the three available back and side designs.
@@ -1203,11 +1215,17 @@
       // Crop the model itself from the transparent viewport canvas.
       // The preview canvas contains a large empty area and a decorative ground shadow;
       // exporting the whole viewport makes the product appear tiny in the A4 document.
-      const sourceCtx=canvas.getContext("2d");
-      let crop={x:0,y:0,w:Math.max(1,canvas.width),h:Math.max(1,canvas.height)};
+      // sofaCanvas is a WebGL canvas. Copy its rendered frame to a separate 2D canvas
+      // before pixel inspection; getContext("2d") on a WebGL canvas always returns null.
+      const sourceCanvas=document.createElement("canvas");
+      sourceCanvas.width=Math.max(1,canvas.width);sourceCanvas.height=Math.max(1,canvas.height);
+      const sourceCtx=sourceCanvas.getContext("2d",{willReadFrequently:true});
+      if(!sourceCtx)throw new Error("Не удалось создать 2D-буфер для снимка модели");
+      sourceCtx.drawImage(canvas,0,0);
+      let crop={x:0,y:0,w:sourceCanvas.width,h:sourceCanvas.height};
       if(canvas.width&&canvas.height){
-        const pixels=sourceCtx.getImageData(0,0,canvas.width,canvas.height).data;
-        let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
+        const pixels=sourceCtx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height).data;
+        let left=sourceCanvas.width,top=sourceCanvas.height,right=-1,bottom=-1;
         for(let py=0;py<canvas.height;py++){
           for(let px=0;px<canvas.width;px++){
             const alpha=pixels[(py*canvas.width+px)*4+3];
@@ -1216,14 +1234,14 @@
         }
         if(right>=left&&bottom>=top){
           const pad=Math.max(12,Math.round(Math.max(right-left+1,bottom-top+1)*.07));
-          crop={x:Math.max(0,left-pad),y:Math.max(0,top-pad),w:Math.min(canvas.width, right+pad+1)-Math.max(0,left-pad),h:Math.min(canvas.height,bottom+pad+1)-Math.max(0,top-pad)};
+          crop={x:Math.max(0,left-pad),y:Math.max(0,top-pad),w:Math.min(sourceCanvas.width, right+pad+1)-Math.max(0,left-pad),h:Math.min(sourceCanvas.height,bottom+pad+1)-Math.max(0,top-pad)};
         }
       }
       const modelImage=document.createElement("canvas");
       modelImage.width=crop.w;modelImage.height=crop.h;
       const modelCtx=modelImage.getContext("2d");
       modelCtx.fillStyle="#ffffff";modelCtx.fillRect(0,0,modelImage.width,modelImage.height);
-      if(canvas.width&&canvas.height)modelCtx.drawImage(canvas,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
+      if(sourceCanvas.width&&sourceCanvas.height)modelCtx.drawImage(sourceCanvas,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
       // Main product presentation block on a white background.
       g1.fillStyle="#f4f7f9";g1.beginPath();g1.roundRect(64,276,1112,490,16);g1.fill();
       g1.strokeStyle="#dce5eb";g1.lineWidth=2;g1.stroke();
@@ -1382,22 +1400,28 @@
     g.fillStyle="#5d6b75";g.font="17px Arial";g.fillText("Заказ "+orderNo+"   ·   "+now.toLocaleString("ru-RU"),64,229);
     g.strokeStyle="#dce3e8";g.lineWidth=2;g.beginPath();g.moveTo(64,252);g.lineTo(1690,252);g.stroke();
     // Crop to the opaque product bounds, excluding empty viewport and ground shadow.
-    let crop={x:0,y:0,w:Math.max(1,canvas.width),h:Math.max(1,canvas.height)};
-    if(canvas.width&&canvas.height){
-      const pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+    // WebGL canvases cannot provide a 2D context. Snapshot the frame first.
+    const sourceCanvas=document.createElement("canvas");
+    sourceCanvas.width=Math.max(1,canvas.width);sourceCanvas.height=Math.max(1,canvas.height);
+    const sourceCtx=sourceCanvas.getContext("2d",{willReadFrequently:true});
+    if(!sourceCtx)throw new Error("Не удалось создать 2D-буфер для снимка модели");
+    sourceCtx.drawImage(canvas,0,0);
+    let crop={x:0,y:0,w:sourceCanvas.width,h:sourceCanvas.height};
+    if(sourceCanvas.width&&sourceCanvas.height){
+      const pixels=sourceCtx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height).data;
       let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
-      for(let py=0;py<canvas.height;py++)for(let px=0;px<canvas.width;px++){
+      for(let py=0;py<sourceCanvas.height;py++)for(let px=0;px<sourceCanvas.width;px++){
         if(pixels[(py*canvas.width+px)*4+3]>160){left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py);}
       }
       if(right>=left&&bottom>=top){
         const pad=Math.max(12,Math.round(Math.max(right-left+1,bottom-top+1)*.07));
-        const x=Math.max(0,left-pad),y=Math.max(0,top-pad),rgt=Math.min(canvas.width,right+pad+1),btm=Math.min(canvas.height,bottom+pad+1);
+        const x=Math.max(0,left-pad),y=Math.max(0,top-pad),rgt=Math.min(sourceCanvas.width,right+pad+1),btm=Math.min(sourceCanvas.height,bottom+pad+1);
         crop={x,y,w:rgt-x,h:btm-y};
       }
     }
     const model=document.createElement("canvas");model.width=crop.w;model.height=crop.h;
     const mg=model.getContext("2d");mg.fillStyle="#ffffff";mg.fillRect(0,0,model.width,model.height);
-    if(canvas.width&&canvas.height)mg.drawImage(canvas,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
+    if(sourceCanvas.width&&sourceCanvas.height)mg.drawImage(sourceCanvas,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
     g.fillStyle="#f4f7f9";g.beginPath();g.roundRect(64,280,1626,790,16);g.fill();
     g.strokeStyle="#dce5eb";g.lineWidth=2;g.stroke();
     g.fillStyle="#153b55";g.font="bold 26px Arial";g.fillText("МОДЕЛЬ, ОБЩИЕ ГАБАРИТЫ",96,328);
@@ -1686,20 +1710,7 @@
     document.querySelectorAll("[data-result]").forEach(x=>x.classList.toggle("active",x===btn));
     renderResultPanel();
   }));
-  // Result-panel buttons are recreated with innerHTML, so delegate at document level.
-  // Run the export functions directly instead of forwarding clicks to hidden sidebar buttons.
-  document.addEventListener("click",e=>{
-    const button=e.target instanceof Element?e.target.closest("#resultPanel [data-result-action]"):null;
-    if(!button)return;
-    e.preventDefault();
-    e.stopPropagation();
-    const action=button.dataset.resultAction;
-    if(action==="order")runButtonAction(makeOrderCard,"Формирование карточки заказа");
-    else if(action==="jpg")runButtonAction(exportJpg,"Скачивание JPG");
-    else if(action==="obj")runButtonAction(exportObj,"Скачивание OBJ");
-    else if(action==="share")runButtonAction(shareConfig,"Копирование ссылки");
-    else toastMsg("Неизвестное действие кнопки: "+String(action||"не задано"));
-  },true);
+
   function runButtonAction(action,label) {
     try { action(); }
     catch(error) {
