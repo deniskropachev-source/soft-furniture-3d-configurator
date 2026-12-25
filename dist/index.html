@@ -106,9 +106,12 @@
     .option strong { display:block; font-size:11px; line-height:1.2; }
     .option span:last-child { display:block; color:#8f9eaa; font-size:10px; margin-top:3px; }
     .fabric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-    .fabric { aspect-ratio:1; border-radius:9px; border:2px solid transparent; position:relative; }
+    .fabric { aspect-ratio:1; border-radius:9px; border:2px solid transparent; position:relative; overflow:hidden; background-size:cover !important; background-position:center; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; padding:5px; color:white; text-shadow:0 1px 3px #000; }
     .fabric.selected { border-color:#d7f3ff; box-shadow:0 0 0 2px var(--blue); }
-    .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,rgba(0,0,0,.06) 2px 4px); }
+    .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:linear-gradient(180deg,transparent 25%,rgba(0,0,0,.48)); pointer-events:none; }
+    .fabric-photo-name,.fabric-photo-code { position:relative; z-index:1; display:block; width:100%; text-align:left; font-size:9px; line-height:1.15; }
+    .fabric-photo-name { font-weight:750; }
+    .fabric-photo-code { opacity:.82; font-size:8px; margin-top:2px; }
     .fabric-name { font-size:11px; color:var(--muted); margin-top:8px; }
     .fabric-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
     .fabric-type { display:flex; align-items:center; gap:9px; min-height:54px; padding:8px; border:1px solid #2c3c48; border-radius:9px; background:#111b24; color:#cbd7df; text-align:left; }
@@ -469,21 +472,30 @@
     {name:"Низкий профиль", sub:"ровная посадка", count:2, style:"low"}
   ];
   const fabricTypes = [
-    {id:"rogozhka",name:"Рогожка",sub:"плотное плетение"},
-    {id:"velour",name:"Велюр",sub:"мягкий ворс"},
-    {id:"chenille",name:"Шенилл",sub:"объёмная фактура"},
-    {id:"jacquard",name:"Жаккард",sub:"узорное переплетение"},
-    {id:"microfiber",name:"Микрофибра",sub:"гладкая поверхность"},
-    {id:"eco-leather",name:"Экокожа",sub:"гладкая отделка"}
+    {id:"rogozhka",name:"Рогожка",sub:"15 оттенков · фото ткани"},
+    {id:"velour",name:"Велюр",sub:"15 оттенков · фото ткани"},
+    {id:"chenille",name:"Шенилл",sub:"15 оттенков · фото ткани"},
+    {id:"jacquard",name:"Жаккард",sub:"15 оттенков · фото-референс"},
+    {id:"microfiber",name:"Микрофибра",sub:"15 оттенков · фото-референс"},
+    {id:"eco-leather",name:"Экокожа",sub:"15 оттенков · фото-референс"}
   ];
-  const fabrics = [
-    {name:"Туман", color:"#87939a", light:"#b1bdc2"},
-    {name:"Графит", color:"#3f4a53", light:"#65717a"},
-    {name:"Песок", color:"#b39c7c", light:"#d2bea0"},
-    {name:"Хвоя", color:"#526b62", light:"#789187"},
-    {name:"Океан", color:"#476679", light:"#7795a7"},
-    {name:"Терракота", color:"#a96652", light:"#ce8c74"}
+  const fabricPhotos = {
+    rogozhka:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
+    velour:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Velvet_fabric.jpg/500px-Velvet_fabric.jpg",
+    chenille:"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Chenille_upholstery_in_a_roll.jpg/500px-Chenille_upholstery_in_a_roll.jpg",
+    jacquard:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
+    microfiber:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
+    "eco-leather":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg"
+  };
+  const fabricPalette = [
+    ["Молочный","#d9d0c1","#eee5d6"],["Песочный","#bca482","#d7c2a0"],["Льняной","#a99a7e","#c9b99a"],
+    ["Серый жемчуг","#a8afb1","#cbd0d0"],["Туман","#87939a","#b1bdc2"],["Графит","#3f4a53","#65717a"],
+    ["Антрацит","#292f35","#4b555e"],["Какао","#786052","#a18670"],["Кофе","#574236","#806451"],
+    ["Терракота","#a96652","#ce8c74"],["Бордовый","#713e49","#a15e69"],["Оливковый","#68704f","#929a70"],
+    ["Хвоя","#526b62","#789187"],["Океан","#476679","#7795a7"],["Сапфир","#294b70","#527aa4"]
   ];
+  const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
+  let fabrics = fabricsByType[0];
   const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,fabricType:0,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
@@ -538,7 +550,7 @@
       b.dataset.type=f.id;b.disabled=state.photoMode;
       b.setAttribute("aria-pressed",i===state.fabricType?"true":"false");
       b.innerHTML='<span class="fabric-type-mark" aria-hidden="true"></span><span><strong>'+f.name+'</strong><small>'+f.sub+'</small></span>';
-      b.addEventListener("click",()=>{state.fabricType=i;refresh();});
+      b.addEventListener("click",()=>{state.fabricType=i;state.fabric=0;fabrics=fabricsByType[i];refresh();});
       root.appendChild(b);
     });
     document.getElementById("fabricTypeHint").textContent=fabricTypes[state.fabricType].name;
@@ -546,13 +558,16 @@
   function makeFabrics() {
     const root = document.getElementById("fabricOptions");
     root.innerHTML = "";
+    fabrics = fabricsByType[state.fabricType];
     fabrics.forEach((f,i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "fabric" + (i===state.fabric ? " selected" : "");
       b.disabled = state.photoMode;
       b.style.background = "linear-gradient(145deg,"+f.light+","+f.color+" 70%,#27323a)";
-      b.title = f.name + " · " + fabricTypes[state.fabricType].name;
+      b.style.backgroundImage = "linear-gradient(145deg, "+f.light+"99, "+f.color+"bb), url("+f.photo+")";
+      b.innerHTML = '<span class="fabric-photo-name">'+f.name+'</span><span class="fabric-photo-code">'+f.code+'</span>';
+      b.title = f.name + " · " + fabricTypes[state.fabricType].name + " · " + f.code;
       b.setAttribute("aria-label", "Обивка "+f.name);
       b.setAttribute("aria-pressed", i===state.fabric ? "true":"false");
       b.addEventListener("click",()=>{state.fabric=i; refresh();});
