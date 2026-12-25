@@ -538,7 +538,11 @@
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
   let toastTimer = 0;
-  let dragging = false, lastX = 0;
+  let dragging = false, lastX = 0, renderFrame = 0;
+  function scheduleRender() {
+    if (renderFrame) return;
+    renderFrame = requestAnimationFrame(() => { renderFrame = 0; render(); });
+  }
 
   const iconSvg = '<svg width="40" height="23" viewBox="0 0 40 23" fill="none" aria-hidden="true"><path d="M5 13V9.5a3 3 0 0 1 6 0V13h18V9.5a3 3 0 0 1 6 0V13a3 3 0 0 1 2.5 3V19h-33v-3A3 3 0 0 1 5 13Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 19v2m24-2v2M11 13h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
   function makeOptions(containerId, list, selected, type) {
@@ -870,7 +874,8 @@
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height) return;
     const dpr=Math.min(window.devicePixelRatio||1,2);
-    canvas.width=Math.round(rect.width*dpr); canvas.height=Math.round(rect.height*dpr);
+    const pixelWidth=Math.round(rect.width*dpr),pixelHeight=Math.round(rect.height*dpr);
+    if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const w=rect.width,h=rect.height;
     ctx.clearRect(0,0,w,h);
@@ -1193,10 +1198,10 @@
   document.getElementById("rotateRight").addEventListener("click",()=>{state.yaw+=.22;render();});
   document.getElementById("helpBtn").addEventListener("click",()=>toastMsg("Параметры и диапазоны демонстрационные; инженерные правила подключим следующим этапом."));
   canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener("pointermove",e=>{if(!dragging)return;state.yaw+=(e.clientX-lastX)*.009;lastX=e.clientX;render();});
+  canvas.addEventListener("pointermove",e=>{if(!dragging)return;state.yaw+=(e.clientX-lastX)*.009;lastX=e.clientX;scheduleRender();});
   canvas.addEventListener("pointerup",e=>{dragging=false;canvas.classList.remove("dragging");try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
   canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.classList.remove("dragging");});
-  window.addEventListener("resize",render);
+  window.addEventListener("resize",scheduleRender);
 
   function parsePhotoObj(text, knownWidth) {
     const vertices=[],faces=[];
