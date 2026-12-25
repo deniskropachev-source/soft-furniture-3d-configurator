@@ -745,7 +745,7 @@
     for(const p of all){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}
     const scale=Math.min((w*.78)/(maxX-minX),(h*.63)/(maxY-minY))*state.zoom;
     const cx=w/2-(minX+maxX)*scale/2;
-    const cy=h*.53-(minY+maxY)*scale/2;
+    const cy=h*.48-(minY+maxY)*scale/2;
     const project=p=>{const q=cameraProject(p,state.yaw,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
     ctx.save();
     ctx.fillStyle="rgba(0,0,0,.24)";
