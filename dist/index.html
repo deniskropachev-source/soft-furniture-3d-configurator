@@ -46,6 +46,27 @@
     .controls.materials-mode > :not(#materialsSection) { display:none !important; }
     .controls.materials-mode #materialsSection { display:block !important; margin:0; }
     .controls.materials-mode { align-self:start; }
+    .workspace.result-mode { grid-template-columns:250px minmax(380px,1fr) 330px; align-items:stretch; }
+    .controls.result-mode { padding:18px 14px; min-height:100%; }
+    .controls.result-mode > :not(#resultNav) { display:none !important; }
+    #resultNav { display:none; }
+    .controls.result-mode #resultNav { display:flex; flex-direction:column; gap:8px; }
+    .result-nav-title { font-size:18px; font-weight:750; margin:2px 5px 14px; }
+    .result-nav-btn { display:flex; align-items:center; gap:12px; padding:13px 12px; border:1px solid transparent; border-radius:10px; background:transparent; color:#d4e0e9; text-align:left; cursor:pointer; font:inherit; }
+    .result-nav-btn.active { background:#183e65; border-color:#28649b; color:#fff; }
+    .result-nav-btn span:first-child { width:24px; text-align:center; font-size:18px; }
+    .workspace.result-mode .stage { min-height:560px; }
+    .workspace.result-mode .summary { align-self:start; }
+    .result-export { display:none; grid-column:2 / 4; margin-top:14px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
+    .workspace.result-mode + .result-export { display:block; }
+    .result-export h2 { margin:0 0 14px; font-size:16px; }
+    .result-export-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+    .result-export-actions .btn { min-height:48px; }
+    .workspace.result-mode .summary .price-box { display:none; }
+    .workspace.result-mode .summary .actions { display:flex; flex-direction:column; gap:9px; }
+    .workspace.result-mode .summary .summary-list { margin-top:12px; }
+    @media(max-width:1050px){.workspace.result-mode{grid-template-columns:210px minmax(300px,1fr)}.workspace.result-mode .summary{grid-column:2}.result-export{grid-column:2}}
+    @media(max-width:700px){.workspace.result-mode{grid-template-columns:1fr}.workspace.result-mode .summary,.result-export{grid-column:1}.result-export-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .step.active { color:var(--text); background:#1b2b37; }
     .step-num { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:12px; background:#273541; }
     .step.active .step-num { background:var(--blue); color:#10212c; font-weight:800; }
@@ -272,6 +293,16 @@
 
     <div class="workspace">
       <aside class="panel controls" aria-label="Параметры конфигурации">
+        <nav id="resultNav" hidden aria-label="Разделы результата">
+          <div class="result-nav-title">Результат конфигурации</div>
+          <button class="result-nav-btn active" type="button" data-result="view"><span>◇</span>Общий вид</button>
+          <button class="result-nav-btn" type="button" data-result="dimensions"><span>⌗</span>Размеры</button>
+          <button class="result-nav-btn" type="button" data-result="modules"><span>▣</span>Комплектация</button>
+          <button class="result-nav-btn" type="button" data-result="materials"><span>◈</span>Материалы</button>
+          <button class="result-nav-btn" type="button" data-result="check"><span>✓</span>Проверка</button>
+          <button class="result-nav-btn" type="button" data-result="docs"><span>▤</span>Документы</button>
+        </nav>
+
         <div class="category-picker" role="group" aria-label="Категории мебели">
           <button class="category-tab active" data-category="sofas" type="button" aria-pressed="true">Диваны</button>
           <button class="category-tab" data-category="chairs" type="button" aria-pressed="false">Кресла</button>
@@ -382,6 +413,15 @@
         </div>
       </aside>
     </div>
+    <section class="result-export" aria-label="Экспорт результата">
+      <h2>Экспорт результата</h2>
+      <div class="result-export-actions">
+        <button class="btn secondary" id="resultJpg" type="button">▧ Скачать JPG</button>
+        <button class="btn secondary" id="resultObj" type="button">⬡ Скачать OBJ</button>
+        <button class="btn secondary" id="resultJson" type="button">{ } Скачать JSON</button>
+        <button class="btn secondary" id="resultPdf" type="button">▤ Скачать PDF</button>
+      </div>
+    </section>
   </main>
   <section class="photo-backdrop" id="photoBackdrop" role="dialog" aria-modal="true" aria-labelledby="photoTitle" aria-hidden="true">
     <div class="photo-modal">
@@ -1096,12 +1136,17 @@
     step.setAttribute("tabindex","0");
     const activate=()=>{
       const controls=document.querySelector(".panel.controls");
+      const workspace=document.querySelector(".workspace");
+      workspace.classList.toggle("result-mode",index===3);
+      controls.classList.toggle("result-mode",index===3);
       controls.classList.toggle("materials-mode",index===2);
+      const resultNav=document.getElementById("resultNav");
+      if(resultNav)resultNav.hidden=index!==3;
       Array.from(controls.children).forEach(child=>{
         child.hidden=index===2 && child.id!=="materialsSection";
         if(index!==2)child.hidden=false;
       });
-      controls.setAttribute("aria-label",index===2?"Материалы":"Параметры конфигурации");
+      controls.setAttribute("aria-label",index===3?"Навигация по результату":index===2?"Материалы":"Параметры конфигурации");
       document.querySelectorAll(".steps .step").forEach((el,i)=>el.classList.toggle("active",i===index));
       const targets=[
         document.getElementById("modelDropdown"),
@@ -1118,6 +1163,15 @@
   document.getElementById("widthRange").addEventListener("input",e=>{state.width=Number(e.target.value);refresh();});
   document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
   document.getElementById("heightRange").addEventListener("input",e=>{state.height=Number(e.target.value);refresh();});
+  document.querySelectorAll("[data-result]").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll("[data-result]").forEach(x=>x.classList.toggle("active",x===btn));
+    const targets={view:document.getElementById("sofaCanvas"),dimensions:document.getElementById("sumWidth"),modules:document.getElementById("sumBack"),materials:document.getElementById("sumFabric"),check:document.getElementById("compatNotice"),docs:document.getElementById("makeOrderCard")};
+    targets[btn.dataset.result]?.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }));
+  document.getElementById("resultJpg").addEventListener("click",exportJpg);
+  document.getElementById("resultObj").addEventListener("click",exportObj);
+  document.getElementById("resultJson").addEventListener("click",saveConfig);
+  document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
