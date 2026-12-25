@@ -905,19 +905,51 @@
     const a=document.createElement("a");a.href=url;a.download="soft-furniture-SF-01.jpg";a.click();
     toastMsg("Изображение JPG скачано");
   }
+  function makeFabricTextureDataUrl() {
+    const c=document.createElement("canvas");c.width=512;c.height=512;
+    const g=c.getContext("2d"),f=fabrics[state.fabric],type=fabricTypes[state.fabricType].id;
+    g.fillStyle=f.color;g.fillRect(0,0,512,512);
+    if(type==="velour"){
+      const grad=g.createLinearGradient(0,0,512,512);grad.addColorStop(0,f.light);grad.addColorStop(.42,f.color);grad.addColorStop(.72,f.light);grad.addColorStop(1,f.color);g.fillStyle=grad;g.fillRect(0,0,512,512);
+      g.globalAlpha=.12;for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*512;g.strokeStyle=i%2?"#fff":"#17212a";g.beginPath();g.moveTo(x,y);g.lineTo(x+1,y-3);g.stroke();}g.globalAlpha=1;
+    } else if(type==="eco-leather"){
+      const grad=g.createLinearGradient(0,0,512,512);grad.addColorStop(0,"rgba(255,255,255,.22)");grad.addColorStop(.5,"rgba(255,255,255,0)");grad.addColorStop(1,"rgba(0,0,0,.15)");g.fillStyle=grad;g.fillRect(0,0,512,512);
+      g.fillStyle="rgba(20,20,20,.12)";for(let y=3;y<512;y+=7)for(let x=3;x<512;x+=7)g.fillRect(x,y,1,1);
+    } else if(type==="jacquard"){
+      g.strokeStyle="rgba(245,232,205,.25)";g.lineWidth=3;for(let d=-512;d<1024;d+=22){g.beginPath();g.moveTo(d,0);g.lineTo(d+512,512);g.stroke();g.beginPath();g.moveTo(d,512);g.lineTo(d+512,0);g.stroke();}
+    } else if(type==="chenille"){
+      g.strokeStyle="rgba(245,238,220,.22)";g.lineWidth=2;for(let y=3;y<512;y+=8)for(let x=3;x<512;x+=10){g.beginPath();g.moveTo(x,y);g.lineTo(x+4,y-2);g.stroke();}
+    } else if(type==="microfiber"){
+      g.fillStyle="rgba(245,249,250,.17)";for(let y=2;y<512;y+=5)for(let x=2;x<512;x+=5)g.fillRect(x,y,1,1);
+    } else {
+      g.strokeStyle="rgba(245,249,250,.2)";g.lineWidth=2;for(let d=-512;d<1024;d+=14){g.beginPath();g.moveTo(d,0);g.lineTo(d+512,512);g.stroke();g.strokeStyle="rgba(15,25,31,.18)";g.beginPath();g.moveTo(d,512);g.lineTo(d+512,0);g.stroke();g.strokeStyle="rgba(245,249,250,.2)";}
+    }
+    return c.toDataURL("image/png");
+  }
+  function downloadDataUrl(dataUrl,filename) {
+    const a=document.createElement("a");a.href=dataUrl;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  }
   function exportObj() {
-    const meshes=buildMeshes();let out="# Soft Furniture AI configurator prototype\n# Units: millimeters\n";
+    const meshes=buildMeshes(),base="soft-furniture-SF-01";
+    let out="# Soft Furniture AI configurator\n# Units: millimeters\nmtllib "+base+".mtl\n";
     let offset=1;
     meshes.forEach(mesh=>{
-      out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\n";
+      const upholstered=isUpholsteryPart(mesh.name);
+      out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\nusemtl "+(upholstered?"Upholstery":"Structure")+"\n";
       mesh.v.forEach(p=>{out+="v "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+p[2].toFixed(2)+"\n";});
       mesh.faces.forEach(f=>{out+="f "+f.map(i=>i+offset).join(" ")+"\n";});
       offset+=mesh.v.length;
     });
-    const blob=new Blob([out],{type:"text/plain"});
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="soft-furniture-SF-01.obj";a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    toastMsg("3D-модель OBJ скачана");
+    const mtl=[
+      "# Soft Furniture AI materials",
+      "newmtl Structure","Ka 0.12 0.12 0.12","Kd 0.48 0.52 0.55","Ks 0.12 0.12 0.12","Ns 24",
+      "","newmtl Upholstery","Ka 0.18 0.18 0.18",
+      "Kd 1.0 1.0 1.0","Ks 0.08 0.08 0.08","Ns 12","map_Kd "+base+"-fabric.png",""
+    ].join("\n");
+    downloadDataUrl(URL.createObjectURL(new Blob([out],{type:"text/plain"})),base+".obj");
+    setTimeout(()=>downloadDataUrl(URL.createObjectURL(new Blob([mtl],{type:"text/plain"})),base+".mtl"),250);
+    setTimeout(()=>downloadDataUrl(makeFabricTextureDataUrl(),base+"-fabric.png"),500);
+    toastMsg("Экспортированы OBJ, MTL и текстура ткани PNG");
   }
   function reset() {
     state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.fabricType=0;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
