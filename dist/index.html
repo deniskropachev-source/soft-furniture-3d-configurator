@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="88">
+  <meta name="app-build-version" content="89">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -863,10 +863,8 @@
     document.getElementById("sumSeatWidth").textContent=seating.width===null?"Не определено":seating.width+" мм";
     document.getElementById("sumSeatHeight").textContent=seating.height===null?"Не определено":seating.height+" мм";
     document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":shownHeight+" мм";
-    document.getElementById("heightRangeWrap").style.display=state.category==="poufs"||state.photoMode?"none":"";
-    document.getElementById("poufFixedHeight").style.display=state.category==="poufs"&&!state.photoMode?"":"none";
-    document.getElementById("heightRange").value=state.height;
-    document.getElementById("heightRange").disabled=state.photoMode;
+    document.getElementById("heightRangeWrap").style.display=state.photoMode?"none":"";
+    document.getElementById("poufFixedHeight").style.display="none";
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
