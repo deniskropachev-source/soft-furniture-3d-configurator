@@ -291,11 +291,6 @@
           <div class="section-head"><h2>Сиденье</h2><small>5 вариантов</small></div>
           <div class="options" id="seatOptions"></div>
         </section>
-        <section class="control-block">
-          <div class="section-head"><h2>Цвет обивки</h2><small>Выберите оттенок</small></div>
-          <div class="fabric-grid" id="fabricOptions"></div>
-          <div class="fabric-name" id="fabricName">Туман · рогожка</div>
-        </section>
       </aside>
 
       <section class="panel stage" aria-label="3D-предпросмотр дивана">
@@ -546,7 +541,6 @@
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
     document.getElementById("sumFabric").textContent=fabrics[state.fabric].name;
-    document.getElementById("fabricName").textContent=fabrics[state.fabric].name+" · рогожка";
     document.getElementById("widthRange").disabled=state.photoMode;
     document.getElementById("depthRange").disabled=state.photoMode;
     const issues=compatibilityIssues();
@@ -573,7 +567,6 @@
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
-    makeFabrics();
     render();
   }
   function toastMsg(text) {
