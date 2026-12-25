@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="49">
+  <meta name="app-build-version" content="50">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -730,6 +730,16 @@
     for(let i=0;i<sides;i++){const j=(i+1)%sides;faces.push([i,j,sides+j,sides+i]);}
     meshes.push({name,v,faces,color,topColor:topColor||color});
   }
+  function addProfilePrism(meshes,name,cx,cy,z,w,d,h,axis,profile,color,topColor){
+    const n=profile.length,v=[];
+    for(const side of [-1,1])for(const [u,t] of profile)v.push(axis==="x"?[cx+u*w/2,cy+side*d/2,z+t*h]:[cx+side*w/2,cy+u*d/2,z+t*h]);
+    const faces=[Array.from({length:n},(_,i)=>i).reverse(),Array.from({length:n},(_,i)=>n+i)];
+    for(let i=0;i<n;i++){const j=(i+1)%n;faces.push([i,j,n+j,n+i]);}
+    meshes.push({name,v,faces,color,topColor});
+  }
+  function roundedProfile(base){
+    return [[-1,0],[1,0],[1,base],...Array.from({length:15},(_,i)=>{const a=Math.PI*(i+1)/16;return [Math.cos(a),base+(1-base)*Math.sin(a)];}),[-1,base]];
+  }
   function buildMeshes() {
     if (state.photoMode && state.photoMeshes) return state.photoMeshes;
     const meshes=[], W=state.width, D=state.depth, back=backVariants[state.back], seat=seatVariants[state.seat];
@@ -747,20 +757,20 @@
       const w=arm.width,h=arm.height,p=arm.profile, c=fabric.color,l=fabric.light;
       const box=(suffix,y,z,ww,dd,hh)=>addBox(meshes,name+suffix,x,y,z,ww,dd,hh,c,l,0);
       if(p==="step"){box("",0,0,w,d,h*.65);box(" задняя секция",-d*.25,h*.65,w,d*.5,h*.35);}
-      else if(p==="roll"){box("",0,0,w,d,h*.78);for(let j=0;j<8;j++){const a=j/8,b=(j+1)/8;box(" округление",0,h*.78+a*h*.22,w*Math.sqrt(1-b*b+.01),d,h*.22/8);}}
+      else if(p==="roll"){addProfilePrism(meshes,name,x,0,0,w,d,h,"x",roundedProfile(.78),c,l);}
       else if(p==="cap"){box("",0,0,w*.75,d,h-85);box(" накладка",0,h-85,w,d,85);}
       else if(p==="short"){box("",-d*.17,0,w,d*.66,h);}
-      else if(p==="taper"){for(let j=0;j<10;j++)box(" секция",0,j*h/10,w*(1-.45*j/9),d,h/10);}
+      else if(p==="taper"){addProfilePrism(meshes,name,x,0,0,w,d,h,"x",[[-1,0],[1,0],[.55,1],[-.55,1]],c,l);}
       else box("",0,0,w,d,h);
     }
     function backMesh(name,w,y,z,d,h){
       const p=back.profile,c=fabric.color,l=fabric.light;
       const box=(suffix,x,yy,zz,ww,dd,hh)=>addBox(meshes,name+suffix,x,yy,zz,ww,dd,hh,c,l,back.tilt);
       if(p==="step"){box("",0,y,z,w,d,h*.72);box(" верх",0,y,z+h*.72,w*.65,d,h*.28);}
-      else if(p==="roll"){box("",0,y,z,w,d,h*.8);for(let j=0;j<8;j++){const a=j/8,b=(j+1)/8;box(" округление",0,y,z+h*.8+a*h*.2,w,d*Math.sqrt(1-b*b+.01),h*.2/8);}}
+      else if(p==="roll"){addProfilePrism(meshes,name,0,y,z,w,d,h,"y",roundedProfile(.8),c,l);}
       else if(p==="sections"||back.split){const n=p==="sections"?3:Math.max(2,Math.min(4,Math.round(w/520)));for(let j=0;j<n;j++)box(" секция "+(j+1),-w/2+w/n*(j+.5),y,z,w/n-12,d,h);}
       else if(p==="lumbar"){box("",0,y,z,w,d*.65,h);box(" поясничная опора",0,y+d*.32,z+25,w*.94,d*.35,h*.35);}
-      else if(p==="taper"){for(let j=0;j<12;j++)box(" секция",0,y,z+j*h/12,w*(1-.25*j/11),d,h/12);}
+      else if(p==="taper"){addProfilePrism(meshes,name,0,y,z,w,d,h,"x",[[-1,0],[1,0],[.75,1],[-.75,1]],c,l);}
       else box("",0,y,z,w,d,h);
     }
     if(state.category==="poufs"){
@@ -864,7 +874,7 @@
     return "rgb("+rgb.map(x=>Math.max(0,Math.min(255,Math.round(x*k)))).join(",")+")";
   }
   function isUpholsteryPart(name) {
-    return /подушк|спинк|верх сиденья|верхний валик|декоративн.*полос|боковое крыло|подлокотник|мягкая верхняя/i.test(name);
+    return /подушк|спинк|верх сиденья|верхний валик|декоративн.*полос|боковое крыло|боковин|подлокотник|мягкая верхняя/i.test(name);
   }
   function drawFabricTexture(points,type) {
     ctx.save();
