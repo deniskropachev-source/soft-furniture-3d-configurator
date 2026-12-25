@@ -613,7 +613,13 @@
   }
   function buildMeshes() {
     if (state.photoMode && state.photoMeshes) return state.photoMeshes;
-    const meshes=[], W=state.width, D=state.depth, arm=armVariants[state.arm], back=backVariants[state.back], seat=seatVariants[state.seat];
+    const meshes=[], W=state.width, D=state.depth, back=backVariants[state.back], seat=seatVariants[state.seat];
+    const baseModel=catalog[state.category].models[state.model];
+    const widthScale=W/baseModel.width, depthScale=D/baseModel.depth;
+    const armBase=armVariants[state.arm];
+    const arm={...armBase,width:armBase.width*widthScale};
+    const backThickness=155*depthScale;
+    const chairBackThickness=170*depthScale;
     const scaleFurnitureHeight=items=>{const k=state.height/850;items.forEach(m=>m.v.forEach(p=>{p[2]*=k;}));return items;};
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
@@ -646,11 +652,11 @@
       const seatForward=state.model===4?frontY-((D-90)/2)-85:frontY-((D-140)/2)-70;
       addBox(meshes,"Основание кресла",0,0,150,W-30,D-35,145,"#465761",fabric.light,0);
       addBox(meshes,state.model===4?"Удлинённая подушка лаунж":"Подушка сиденья",0,seatForward,seatZ+135,cw,seatDepth,90,fabric.color,fabric.light,0);
-      addBox(meshes,state.model===2?"Низкая спинка кресла":"Спинка кресла",0,rearY+155,base+cushionH,cw,state.model===4?195:170,back.height+65,fabric.color,fabric.light,back.tilt);
+      addBox(meshes,state.model===2?"Низкая спинка кресла":"Спинка кресла",0,rearY+155,base+cushionH,cw,(state.model===4?195:chairBackThickness),back.height+65,fabric.color,fabric.light,back.tilt);
       addBox(meshes,"Левый подлокотник",-W/2+arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
       addBox(meshes,"Правый подлокотник",W/2-arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
       if(state.model===3){
-        addBox(meshes,"Левое боковое крыло спинки",-W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
+        addBox(meshes,"Левое боковое крыло спинки",-W*.34,rearY+155,base+cushionH+back.height*.48,90,145*depthScale,back.height*.9,fabric.color,fabric.light,-25);
         addBox(meshes,"Правое боковое крыло спинки",W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
       }
       const legH=state.model===2?145:state.model===4?65:105;
@@ -660,7 +666,7 @@
         addBox(meshes,"Выдвижная опора для ног",0,frontY+20,75,cw*.72,95,48,"#33434c",fabric.light,0);
       }
       if(state.model===1){
-        addBox(meshes,"Широкая верхняя подушка",0,rearY+185,base+cushionH+back.height+10,cw*.88,150,55,fabric.light,fabric.color,0);
+        addBox(meshes,"Широкая верхняя подушка",0,rearY+185*depthScale,base+cushionH+back.height+10,cw*.88,150*depthScale,55,fabric.light,fabric.color,0);
       }
       return scaleFurnitureHeight(meshes);
     }
@@ -680,8 +686,8 @@
     } else {
       addBox(meshes,"Единая подушка сиденья",0,frontY-((D-150)/2)-75,seatZ+145,innerW-10,D-165,75,fabric.color,fabric.light,0);
     }
-    const backDepth=155;
-    const backCenterY=rearY+backDepth/2+25;
+    const backDepth=backThickness;
+    const backCenterY=rearY+backDepth/2+25*depthScale;
     const backBottom=base+cushionH+12;
     if(back.split) {
       const count=Math.max(2,Math.min(4,Math.round(innerW/520)));
@@ -694,7 +700,7 @@
       addBox(meshes,"Верхняя декоративная полоса спинки",0,backCenterY,backBottom+back.height-24,innerW*.92,backDepth*.72,24,fabric.light,fabric.color,0);
     }
     if(state.model===2){
-      addBox(meshes,"Тонкая передняя царга",0,frontY-8,110,W-90,28,55,"#33434c","#596b75",0);
+      addBox(meshes,"Тонкая передняя царга",0,frontY-8*depthScale,110,W-90,28*depthScale,55,"#33434c","#596b75",0);
     }
     if(state.model===3){
       addBox(meshes,"Верхний валик спинки",0,backCenterY,backBottom+back.height+8,innerW,backDepth*.8,48,fabric.light,fabric.color,0);
