@@ -55,6 +55,19 @@
     .workspace { display:grid; grid-template-columns:320px minmax(400px,1fr) 290px; gap:16px; align-items:stretch; }
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
     .controls { padding:14px 13px; max-height:none; height:auto; overflow:visible; scrollbar-width:none; }
+    .category-picker { display:flex; gap:6px; margin:0 0 14px; }
+    .category-tab { flex:1; min-width:0; border:1px solid #293844; border-radius:9px; padding:9px 5px; color:#a9b8c3; background:#111a23; font-size:11px; font-weight:700; white-space:nowrap; }
+    .category-tab:hover { border-color:#4b6a7c; color:#e8f3f8; }
+    .category-tab.active { color:#eaf8ff; border-color:var(--blue); background:#142b38; }
+    .model-dropdown { position:relative; margin:0 0 14px; }
+    .model-dropdown-trigger { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:11px 12px; border:1px solid #36718c; border-radius:10px; background:#142b38; color:#eaf8ff; text-align:left; font-size:12px; font-weight:700; }
+    .model-dropdown-trigger span:last-child { color:var(--blue); font-size:16px; }
+    .model-dropdown-menu { display:none; margin-top:7px; padding:8px; border:1px solid #304554; border-radius:12px; background:#101820; box-shadow:0 12px 28px rgba(0,0,0,.3); }
+    .model-dropdown.open .model-dropdown-menu { display:block; }
+    .model-dropdown .model-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .model-option { min-height:62px; padding:9px; }
+    .model-option strong { font-size:12px; }
+    .model-option span { font-size:10px; }
     .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:13px; }
     .section-head h2 { font-size:14px; margin:0; }
     .section-head small { color:var(--muted); font-size:11px; }
@@ -214,7 +227,12 @@
       </div>
       <div><div class="brand-name">SOFT FURNITURE AI</div><div class="brand-sub">Клиентский конфигуратор</div></div>
     </div>
-    <nav class="steps category-tabs" aria-label="Категории мебели"><button class="category-tab active" data-category="sofas" type="button">Диваны</button><button class="category-tab" data-category="chairs" type="button">Кресла</button><button class="category-tab" data-category="poufs" type="button">Пуфики</button></nav>
+    <nav class="steps" aria-label="Этапы конфигурации">
+      <div class="step active"><span class="step-num">1</span>Модель</div>
+      <div class="step"><span class="step-num">2</span>Модули</div>
+      <div class="step"><span class="step-num">3</span>Материалы</div>
+      <div class="step"><span class="step-num">4</span>Результат</div>
+    </nav>
     <div class="top-actions">
       <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
       <button class="icon-button" id="helpBtn" type="button" aria-label="Справка">?</button>
@@ -233,6 +251,19 @@
 
     <div class="workspace">
       <aside class="panel controls" aria-label="Параметры конфигурации">
+        <div class="category-picker" role="group" aria-label="Категории мебели">
+          <button class="category-tab active" data-category="sofas" type="button" aria-pressed="true">Диваны</button>
+          <button class="category-tab" data-category="chairs" type="button" aria-pressed="false">Кресла</button>
+          <button class="category-tab" data-category="poufs" type="button" aria-pressed="false">Пуфики</button>
+        </div>
+        <div class="model-dropdown" id="modelDropdown">
+          <button class="model-dropdown-trigger" id="modelDropdownTrigger" type="button" aria-expanded="false" aria-controls="modelDropdownMenu">
+            <span id="modelDropdownLabel">Выбрать модель · SF-01 Линия</span><span aria-hidden="true">⌄</span>
+          </button>
+          <div class="model-dropdown-menu" id="modelDropdownMenu">
+            <div class="model-options" id="modelOptions"></div>
+          </div>
+        </div>
         <div class="section-head"><h2>Параметры</h2><small>Шаг размеров: 100 мм</small></div>
         <section class="control-block">
           <div class="label-row"><label class="label" for="widthRange">Ширина</label><output class="value" id="widthValue">2000 мм</output></div>
@@ -264,10 +295,6 @@
           <div class="section-head"><h2>Цвет обивки</h2><small>Выберите оттенок</small></div>
           <div class="fabric-grid" id="fabricOptions"></div>
           <div class="fabric-name" id="fabricName">Туман · рогожка</div>
-        </section>
-        <section class="control-block model-picker">
-          <div class="section-head"><h2>Прямые диваны</h2><small>5 моделей</small></div>
-          <div class="model-options" id="modelOptions"></div>
         </section>
       </aside>
 
@@ -454,6 +481,8 @@
         state.back=model.back; state.arm=model.arm; state.seat=model.seat;
         state.photoMode=false; state.photoMeshes=null;
         const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange"); wr.min=state.category==="sofas"?1600:500;wr.max=state.category==="sofas"?2600:1200;wr.value=state.width;dr.min=state.category==="sofas"?800:500;dr.max=state.category==="sofas"?1100:1200;dr.value=state.depth;
+        document.getElementById("modelDropdown").classList.remove("open");
+        document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded","false");
         refresh();
         toastMsg("Выбрана модель "+model.name);
       });
@@ -503,8 +532,8 @@
     document.getElementById("modelChip").textContent=state.photoMode?"Импортированная модель":"Демонстрационная модель · "+activeModel.id;
     document.getElementById("sumModel").textContent=productName;
     document.querySelectorAll(".category-tab").forEach(t=>t.classList.toggle("active",t.dataset.category===state.category));
-    document.querySelector(".model-picker .section-head h2").textContent=activeCategory.label;
-    document.querySelector(".model-picker .section-head small").textContent="5 моделей";
+    document.getElementById("modelDropdownLabel").textContent="Выбрать модель · "+activeModel.id+" "+activeModel.name;
+    document.querySelectorAll(".category-tab").forEach(t=>{const active=t.dataset.category===state.category;t.classList.toggle("active",active);t.setAttribute("aria-pressed",active?"true":"false");});
     document.getElementById("widthValue").textContent=shownWidth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("depthValue").textContent=shownDepth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("sumWidth").textContent=shownWidth+" мм";
@@ -747,9 +776,14 @@
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("exportJpg").addEventListener("click",exportJpg);
   document.getElementById("exportObj").addEventListener("click",exportObj);
+  document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
+    const menu=document.getElementById("modelDropdown"),open=menu.classList.toggle("open");
+    document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded",String(open));
+  });
   document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
     const category=tab.dataset.category;if(category===state.category)return;
     state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;
+    document.getElementById("modelDropdown").classList.remove("open");document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded","false");
     const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=m.back;state.arm=m.arm;state.seat=m.seat;
     const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
     wr.min=category==="sofas"?1600:500;wr.max=category==="sofas"?2600:1200;wr.value=state.width;
