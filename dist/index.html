@@ -43,6 +43,9 @@
     .step { display:flex; gap:9px; align-items:center; color:#8494a2; font-size:13px; white-space:nowrap; padding:9px 13px; border-radius:10px; }
     .step { cursor:pointer; user-select:none; }
     .step:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    .controls.materials-mode > :not(#materialsSection) { display:none !important; }
+    .controls.materials-mode #materialsSection { display:block !important; margin:0; }
+    .controls.materials-mode { align-self:start; }
     .step.active { color:var(--text); background:#1b2b37; }
     .step-num { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:12px; background:#273541; }
     .step.active .step-num { background:var(--blue); color:#10212c; font-weight:800; }
@@ -932,6 +935,8 @@
     step.setAttribute("role","button");
     step.setAttribute("tabindex","0");
     const activate=()=>{
+      const controls=document.querySelector(".panel.controls");
+      controls.classList.toggle("materials-mode",index===2);
       document.querySelectorAll(".steps .step").forEach((el,i)=>el.classList.toggle("active",i===index));
       const targets=[
         document.getElementById("modelDropdown"),
@@ -939,7 +944,7 @@
         document.getElementById("materialsSection"),
         document.querySelector(".summary")
       ];
-      const target=targets[index];
+      const target=index===2?document.getElementById("materialsSection"):targets[index];
       if(target)target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
     };
     step.addEventListener("click",activate);
