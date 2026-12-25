@@ -388,7 +388,7 @@
 (() => {
   const HEIGHT = 850;
   const POUF_HEIGHT = 450;
-  const productHeight = () => state.category==="poufs" ? POUF_HEIGHT : HEIGHT;
+  const productHeight = () => state.category==="poufs" ? POUF_HEIGHT : state.height;
   const catalog={
  sofas:{label:"Диваны",singular:"Диван",models:[
  {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
