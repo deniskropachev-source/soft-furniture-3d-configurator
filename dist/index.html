@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="83">
+  <meta name="app-build-version" content="84">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1475,8 +1475,7 @@
     const f=fabrics.findIndex(x=>x.name===saved.upholstery?.name);
     if(f>=0)state.fabric=f;
     document.querySelectorAll(".category-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.category===state.category));
-    document.getElementById("widthRange").value=state.width;
-    document.getElementById("depthRange").value=state.depth;
+    syncDimensionRangeLimits();
     document.getElementById("heightRange").value=state.height;
     refresh();
   }
@@ -1503,6 +1502,14 @@
       toastMsg("Конфигурация открыта по ссылке");return true;
     } catch(e){toastMsg("Ссылка содержит некорректную конфигурацию");return false;}
   }
+  function syncDimensionRangeLimits() {
+    const isSofa=state.category==="sofas";
+    const widthRange=document.getElementById("widthRange");
+    const depthRange=document.getElementById("depthRange");
+    widthRange.min=isSofa?1600:500;widthRange.max=isSofa?2600:1200;
+    depthRange.min=isSofa?800:500;depthRange.max=isSofa?1100:1200;
+    widthRange.value=state.width;depthRange.value=state.depth;
+  }
   function loadSavedConfig() {
     try {
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
@@ -1528,8 +1535,7 @@
       const f=fabrics.findIndex(x=>x.name===saved.upholstery?.name);
       if(f>=0)state.fabric=f;
     } catch(_) {}
-    document.getElementById("widthRange").value=state.width;
-    document.getElementById("depthRange").value=state.depth;
+    syncDimensionRangeLimits();
   }
   const stepActions=[];
   const uiKey="soft-furniture-active-step";
