@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="52">
+  <meta name="app-build-version" content="53">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -94,8 +94,9 @@
     .model-dropdown-trigger span:last-child { color:var(--blue); font-size:16px; }
     .model-dropdown-menu { display:none; margin-top:7px; padding:8px; border:1px solid #304554; border-radius:12px; background:#101820; box-shadow:0 12px 28px rgba(0,0,0,.3); }
     .model-dropdown.open .model-dropdown-menu, .model-dropdown-menu-visible { display:block; }
-    .model-dropdown .model-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .model-option { min-height:62px; padding:9px; display:flex; flex-direction:column; justify-content:center; gap:4px; width:100%; text-align:left; border:1px solid #293844; border-radius:10px; background:#111a23; }\n    .model-option.selected { border-color:#58c7f5; background:#142b38; }
+    .model-dropdown .model-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .model-option { min-height:62px; padding:9px; display:flex; flex-direction:column; justify-content:center; gap:4px; width:100%; text-align:left; border:1px solid #293844; border-radius:10px; background:#111a23; }
+    .model-option.selected { border-color:#58c7f5; background:#142b38; }
     .model-option strong { font-size:12px; }
     .model-option span { font-size:10px; }
     .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:13px; }
@@ -1241,7 +1242,8 @@
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
   document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
-  document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
+  document.getElementById("categoryPicker").addEventListener("click",e=>{
+    const tab=e.target.closest(".category-tab");if(!tab)return;
     const category=tab.dataset.category;if(category===state.category)return;
     state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=900;
     document.getElementById("modelDropdown").classList.remove("open");
@@ -1250,8 +1252,9 @@
     wr.min=category==="sofas"?1600:500;wr.max=category==="sofas"?2600:1200;wr.value=state.width;
     dr.min=category==="sofas"?800:500;dr.max=category==="sofas"?1100:1200;dr.value=state.depth;
     document.getElementById("heightRange").value=state.height;
-    refresh();toastMsg("Открыта категория: "+catalog[category].label);
-  }));
+    refresh();document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
+    toastMsg("Открыта категория: "+catalog[category].label);
+  });
   document.getElementById("resetTop").addEventListener("click",reset);
   document.getElementById("resetView").addEventListener("click",()=>{state.yaw=-.74;state.zoom=1;render();});
   document.getElementById("rotateLeft").addEventListener("click",()=>{state.yaw-=.22;render();});
@@ -1363,6 +1366,7 @@
     }
   });
   if(!loadSharedConfig())loadSavedConfig();
+  document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
   if(Number.isInteger(savedStep)&&stepActions[savedStep])stepActions[savedStep](true);
   try {
