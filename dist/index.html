@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
-  <meta name="description" content="Настройте диван Soft Furniture AI: выберите размеры, спинку, боковины, сиденье и обивку.">
+  <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
+  <meta name="photo-api" content="/api/photo-to-3d">
   <style>
     :root {
       color-scheme: dark;
@@ -120,6 +121,43 @@
     .toast.show { transform:translate(-50%,0); opacity:1; }
     .mobile-toggle { display:none; }
     .range-note { color:#7f909c; font-size:10px; line-height:1.35; margin:7px 0 0; }
+    .photo-action { color:var(--blue) !important; border-color:#2d6178; background:#142b37; }
+    .photo-action:hover { background:#193747; }
+    .photo-backdrop { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(4,9,13,.82); }
+    .photo-backdrop.open { display:flex; }
+    .photo-modal { width:min(760px,100%); max-height:92vh; overflow:auto; color:var(--text); background:#15212b; border:1px solid #365163; border-radius:18px; box-shadow:0 24px 90px #0009; }
+    .photo-head { display:flex; justify-content:space-between; gap:16px; padding:20px 22px 16px; border-bottom:1px solid var(--line); }
+    .photo-head h2 { margin:0 0 6px; font-size:19px; }
+    .photo-head p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+    .photo-close { flex:none; width:36px; height:36px; border:1px solid var(--line); border-radius:10px; background:#101820; font-size:21px; }
+    .photo-body { padding:19px 22px 22px; }
+    .photo-columns { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .photo-drop { min-height:190px; display:grid; place-items:center; text-align:center; padding:18px; border:1px dashed #4d839e; border-radius:14px; background:#102531; transition:.15s; }
+    .photo-drop.drag { border-color:#9be1ff; background:#17384a; }
+    .photo-drop strong { font-size:14px; }
+    .photo-drop p { max-width:280px; margin:7px auto 12px; color:#aabdc9; font-size:12px; line-height:1.5; }
+    .photo-drop button { border:1px solid #39799b; border-radius:9px; padding:9px 12px; background:#164057; color:#e0f5ff; font-size:12px; font-weight:700; }
+    .photo-rules { padding:14px; border:1px solid var(--line); border-radius:14px; background:#101820; }
+    .photo-rules strong { display:block; margin-bottom:8px; font-size:13px; }
+    .photo-rules ul { margin:0; padding-left:18px; color:#adbdc7; font-size:12px; line-height:1.7; }
+    .photo-rules b { color:#e3edf2; }
+    .photo-scale { display:grid; grid-template-columns:1fr 190px; gap:14px; align-items:end; margin-top:15px; }
+    .photo-scale p { margin:0; color:#9eafb9; font-size:12px; line-height:1.5; }
+    .photo-scale label { color:#d5e0e6; font-size:12px; }
+    .photo-scale input { display:block; width:100%; margin-top:6px; border:1px solid #304451; border-radius:9px; padding:10px 11px; background:#101820; color:var(--text); }
+    .photo-files { margin-top:14px; color:var(--muted); font-size:12px; min-height:18px; }
+    .photo-thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:9px; margin-top:8px; }
+    .photo-thumb { position:relative; aspect-ratio:1.25; overflow:hidden; border:1px solid #304653; border-radius:9px; background:#0e151c; }
+    .photo-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .photo-thumb span { position:absolute; left:0; right:0; bottom:0; overflow:hidden; padding:4px 6px; background:#071018d9; font-size:10px; white-space:nowrap; text-overflow:ellipsis; }
+    .photo-footer { display:flex; align-items:center; gap:12px; margin-top:17px; }
+    .photo-footer .btn { min-width:190px; }
+    .photo-status { flex:1; color:#a5b6c0; font-size:12px; line-height:1.5; }
+    .photo-status.error { color:#ffc0ad; }
+    .photo-status.success { color:#7ce0b7; }
+    .photo-action:disabled { opacity:.5; cursor:not-allowed; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
     @media (max-width:1120px) {
       .workspace { grid-template-columns:290px minmax(350px,1fr); }
       .summary { grid-column:1 / -1; display:grid; grid-template-columns:1.2fr 1fr 1fr; align-items:start; }
@@ -163,6 +201,7 @@
       <div class="step"><span class="step-num">2</span>Модули</div>
       <div class="step"><span class="step-num">3</span>Материалы</div>
       <div class="step"><span class="step-num">4</span>Результат</div>
+      <button class="step photo-step" id="photoStep" type="button"><span class="step-num">5</span>По фотографиям</button>
     </nav>
     <div class="top-actions">
       <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
@@ -194,7 +233,7 @@
           <div class="range-scale"><span>800 мм</span><span>1100 мм</span></div>
           <p class="range-note">Демонстрационный диапазон. Фиксируется правилами выбранной модели.</p>
           <div style="height:12px"></div>
-          <div class="fixed-height"><span>Высота изделия</span><strong>850 мм · фиксирована</strong></div>
+          <div class="fixed-height"><span>Высота изделия</span><strong id="heightValue">850 мм · фиксирована</strong></div>
         </section>
 
         <section class="control-block">
@@ -238,7 +277,7 @@
           <div class="summary-item"><span>Модель</span><strong>Диван «Линия»</strong></div>
           <div class="summary-item"><span>Ширина</span><strong id="sumWidth">2000 мм</strong></div>
           <div class="summary-item"><span>Глубина</span><strong id="sumDepth">900 мм</strong></div>
-          <div class="summary-item"><span>Высота</span><strong>850 мм</strong></div>
+          <div class="summary-item"><span>Высота</span><strong id="sumHeight">850 мм</strong></div>
           <div class="summary-item"><span>Спинка</span><strong id="sumBack">Прямая</strong></div>
           <div class="summary-item"><span>Боковины</span><strong id="sumArm">Классика</strong></div>
           <div class="summary-item"><span>Сиденье</span><strong id="sumSeat">Две подушки</strong></div>
@@ -252,6 +291,7 @@
         </div>
         <div class="actions">
           <button class="btn primary" id="saveConfig" type="button">Сохранить конфигурацию</button>
+          <button class="btn photo-action" id="openPhoto" type="button">Создать модель по фотографиям</button>
           <div class="btn-group">
             <button class="btn secondary" id="exportJpg" type="button">Скачать JPG</button>
             <button class="btn secondary" id="exportObj" type="button">Скачать OBJ</button>
@@ -261,6 +301,41 @@
       </aside>
     </div>
   </main>
+  <section class="photo-backdrop" id="photoBackdrop" role="dialog" aria-modal="true" aria-labelledby="photoTitle" aria-hidden="true">
+    <div class="photo-modal">
+      <div class="photo-head">
+        <div><h2 id="photoTitle">Создание модели по фотографиям</h2><p>Загрузите снимки с разных сторон и укажите известный размер для масштаба. Файлы останутся в браузере, пока вы не запустите создание модели.</p></div>
+        <button class="photo-close" id="closePhoto" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <div class="photo-body">
+        <div class="photo-columns">
+          <div class="photo-drop" id="photoDrop">
+            <div><strong>Перетащите сюда фотографии</strong><p>Снимите предмет спереди, сзади, сбоку и под углами. Нужно не меньше четырёх снимков.</p><button id="choosePhotos" type="button">Выбрать фотографии</button><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+          </div>
+          <div class="photo-rules">
+            <strong>Рекомендации по съёмке</strong>
+            <ul>
+              <li>Покажите мебель целиком с разных сторон.</li>
+              <li>Оставьте свободное пространство вокруг предмета.</li>
+              <li>Используйте ровный свет, избегайте бликов и смаза.</li>
+              <li>Не закрывайте ножки, боковины и спинку.</li>
+              <li>JPG, PNG или WebP; до 20 фотографий, до 12 МБ каждая.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="photo-scale">
+          <p>Введите один точно измеренный габарит. Например, приложите рулетку вдоль ширины мебели и укажите результат в миллиметрах.</p>
+          <label for="knownWidth">Известная ширина, мм<input id="knownWidth" type="number" min="400" max="5000" step="10" placeholder="Например, 2200"></label>
+        </div>
+        <div class="photo-files" id="photoFileSummary" aria-live="polite">Фотографии ещё не выбраны.</div>
+        <div class="photo-thumbs" id="photoThumbs"></div>
+        <div class="photo-footer">
+          <button class="btn primary photo-action" id="createPhotoModel" type="button" disabled>Создать 3D-модель</button>
+          <div class="photo-status" id="photoStatus" aria-live="polite">После проверки фотографии будут отправлены в сервис реконструкции.</div>
+        </div>
+      </div>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -295,7 +370,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1};
+  const state = {width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1, photoMode:false, photoMeshes:null, photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -310,6 +385,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "option" + (i===selected ? " selected" : "");
+      b.disabled = state.photoMode;
       b.setAttribute("aria-pressed", i===selected ? "true" : "false");
       b.innerHTML = '<span class="option-icon">'+iconSvg+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
       b.addEventListener("click", () => { state[type]=i; refresh(); });
@@ -323,6 +399,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "fabric" + (i===state.fabric ? " selected" : "");
+      b.disabled = state.photoMode;
       b.style.background = "linear-gradient(145deg,"+f.light+","+f.color+" 70%,#27323a)";
       b.title = f.name + " · рогожка";
       b.setAttribute("aria-label", "Обивка "+f.name);
@@ -349,25 +426,40 @@
     return issues;
   }
   function refresh() {
-    document.getElementById("widthValue").textContent=state.width+" мм";
-    document.getElementById("depthValue").textContent=state.depth+" мм";
-    document.getElementById("sumWidth").textContent=state.width+" мм";
-    document.getElementById("sumDepth").textContent=state.depth+" мм";
+    const shownWidth=state.photoMode?state.photoDims.width:state.width;
+    const shownDepth=state.photoMode?state.photoDims.depth:state.depth;
+    const shownHeight=state.photoMode?state.photoDims.height:HEIGHT;
+    document.getElementById("widthValue").textContent=shownWidth+" мм"+(state.photoMode?" · фото":"");
+    document.getElementById("depthValue").textContent=shownDepth+" мм"+(state.photoMode?" · фото":"");
+    document.getElementById("sumWidth").textContent=shownWidth+" мм";
+    document.getElementById("sumDepth").textContent=shownDepth+" мм";
+    document.getElementById("sumHeight").textContent=shownHeight+" мм";
+    document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":"850 мм · фиксирована";
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
     document.getElementById("sumFabric").textContent=fabrics[state.fabric].name;
     document.getElementById("fabricName").textContent=fabrics[state.fabric].name+" · рогожка";
+    document.getElementById("widthRange").disabled=state.photoMode;
+    document.getElementById("depthRange").disabled=state.photoMode;
     const issues=compatibilityIssues();
     const compatState=document.getElementById("compatState");
     const notice=document.getElementById("compatNotice");
-    compatState.textContent=issues.length ? "Проверьте сочетание" : "Совместимо";
-    compatState.classList.toggle("bad",issues.length>0);
-    notice.style.display=issues.length ? "block" : "none";
-    notice.textContent=issues.join(" ");
-    document.getElementById("saveConfig").disabled=issues.length>0;
-    document.getElementById("exportObj").disabled=issues.length>0;
-    document.getElementById("exportJpg").disabled=issues.length>0;
+    if(state.photoMode){
+      compatState.textContent="Модель по фото";
+      compatState.classList.add("bad");
+      notice.style.display="block";
+      notice.textContent="Модель создана по фотографиям. Изменение размеров и сменных модулей станет доступно после инженерной адаптации.";
+    } else {
+      compatState.textContent=issues.length ? "Проверьте сочетание" : "Совместимо";
+      compatState.classList.toggle("bad",issues.length>0);
+      notice.style.display=issues.length ? "block" : "none";
+      notice.textContent=issues.join(" ");
+    }
+    const blocked=issues.length>0&&!state.photoMode;
+    document.getElementById("saveConfig").disabled=blocked;
+    document.getElementById("exportObj").disabled=blocked;
+    document.getElementById("exportJpg").disabled=blocked;
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
@@ -387,6 +479,7 @@
     meshes.push({name,v,faces:[[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]],color,topColor:topColor||color});
   }
   function buildMeshes() {
+    if (state.photoMode && state.photoMeshes) return state.photoMeshes;
     const meshes=[], W=state.width, D=state.depth, arm=armVariants[state.arm], back=backVariants[state.back], seat=seatVariants[state.seat];
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
@@ -494,7 +587,7 @@
     ctx.restore();
   }
   function configObject() {
-    return {schemaVersion:1,product:{id:"SF-01",name:"Диван «Линия»"},dimensions:{width:state.width,depth:state.depth,height:HEIGHT,unit:"mm"},
+    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{id:"SF-01",name:state.photoMode?"Модель по фотографиям":"Диван «Линия»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
       upholstery:{name:fabrics[state.fabric].name,material:"рогожка",color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
@@ -528,7 +621,7 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;
+    state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").value=state.depth;refresh();toastMsg("Параметры сброшены");
   }
   function loadSavedConfig() {
@@ -562,6 +655,115 @@
   canvas.addEventListener("pointerup",e=>{dragging=false;canvas.classList.remove("dragging");try{canvas.releasePointerCapture(e.pointerId);}catch(_){}});
   canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.classList.remove("dragging");});
   window.addEventListener("resize",render);
+
+  function parsePhotoObj(text) {
+    const vertices=[],faces=[];
+    for(const raw of text.split(/\r?\n/)) {
+      const line=raw.trim();
+      if(!line||line[0]==="#") continue;
+      const parts=line.split(/\s+/);
+      if(parts[0]==="v"&&parts.length>=4) {
+        const vertex=parts.slice(1,4).map(Number);
+        if(vertex.every(Number.isFinite)) vertices.push(vertex);
+      } else if(parts[0]==="f"&&parts.length>=4) {
+        const face=parts.slice(1).map(token=>{
+          const index=Number(token.split("/")[0]);
+          return index<0?vertices.length+index:index-1;
+        }).filter(index=>Number.isInteger(index)&&index>=0&&index<vertices.length);
+        if(face.length>=3) faces.push(face);
+      }
+      if(vertices.length>100000||faces.length>100000) throw new Error("too-large");
+    }
+    if(vertices.length<4||faces.length<4) throw new Error("invalid-obj");
+    const fabric=fabrics[state.fabric];
+    return [{name:"Модель_по_фото",v:vertices,faces,color:fabric.color,topColor:fabric.light}];
+  }
+
+  const photoBackdrop=document.getElementById("photoBackdrop");
+  const photoInput=document.getElementById("photoInput");
+  const photoDrop=document.getElementById("photoDrop");
+  const photoThumbs=document.getElementById("photoThumbs");
+  const photoStatus=document.getElementById("photoStatus");
+  let photoFiles=[],photoUrls=[];
+  function setPhotoStatus(text,kind) {
+    photoStatus.textContent=text;
+    photoStatus.className="photo-status"+(kind?" "+kind:"");
+  }
+  function openPhotoDialog() {
+    photoBackdrop.classList.add("open");
+    photoBackdrop.setAttribute("aria-hidden","false");
+    document.getElementById("closePhoto").focus();
+  }
+  function closePhotoDialog() {
+    photoBackdrop.classList.remove("open");
+    photoBackdrop.setAttribute("aria-hidden","true");
+  }
+  document.getElementById("openPhoto").addEventListener("click",openPhotoDialog);
+  document.getElementById("photoStep").addEventListener("click",openPhotoDialog);
+  document.getElementById("closePhoto").addEventListener("click",closePhotoDialog);
+  photoBackdrop.addEventListener("click",event=>{if(event.target===photoBackdrop)closePhotoDialog();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&photoBackdrop.classList.contains("open"))closePhotoDialog();});
+  document.getElementById("choosePhotos").addEventListener("click",()=>photoInput.click());
+  function acceptPhotoFiles(list) {
+    const incoming=Array.from(list);
+    const accepted=incoming.filter(file=>["image/jpeg","image/png","image/webp"].includes(file.type)&&file.size<=12*1024*1024).slice(0,20);
+    photoFiles=accepted;
+    photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls=[];photoThumbs.replaceChildren();
+    for(const file of photoFiles) {
+      const url=URL.createObjectURL(file);photoUrls.push(url);
+      const item=document.createElement("div");item.className="photo-thumb";
+      const image=document.createElement("img");image.src=url;image.alt="Предпросмотр: "+file.name;
+      const name=document.createElement("span");name.textContent=file.name;
+      item.append(image,name);photoThumbs.append(item);
+    }
+    document.getElementById("photoFileSummary").textContent=photoFiles.length+" фотографий выбрано"+(incoming.length>20?" (будут использованы первые 20)":"")+".";
+    document.getElementById("createPhotoModel").disabled=photoFiles.length<4;
+    if(incoming.length!==accepted.length) setPhotoStatus("Некоторые файлы пропущены. Нужны JPG, PNG или WebP до 12 МБ.","error");
+    else if(photoFiles.length<4) setPhotoStatus("Добавьте минимум четыре фотографии с разных сторон.","");
+    else setPhotoStatus("Снимки выбраны. Укажите известную ширину и создайте модель.","");
+  }
+  photoInput.addEventListener("change",event=>acceptPhotoFiles(event.target.files));
+  ["dragenter","dragover"].forEach(type=>photoDrop.addEventListener(type,event=>{event.preventDefault();photoDrop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(type=>photoDrop.addEventListener(type,event=>{event.preventDefault();photoDrop.classList.remove("drag");}));
+  photoDrop.addEventListener("drop",event=>acceptPhotoFiles(event.dataTransfer.files));
+
+  document.getElementById("createPhotoModel").addEventListener("click",async()=>{
+    const knownWidth=Number(document.getElementById("knownWidth").value);
+    if(photoFiles.length<4){setPhotoStatus("Нужно загрузить не меньше четырёх фотографий.","error");return;}
+    if(!Number.isFinite(knownWidth)||knownWidth<400||knownWidth>5000){setPhotoStatus("Укажите известную ширину от 400 до 5000 мм.","error");document.getElementById("knownWidth").focus();return;}
+    const button=document.getElementById("createPhotoModel");
+    button.disabled=true;button.textContent="Создаём модель…";
+    setPhotoStatus("Проверяем фотографии и отправляем их в сервис 3D-реконструкции.","");
+    const body=new FormData();
+    photoFiles.forEach(file=>body.append("photos",file));
+    body.append("knownWidthMm",String(knownWidth));
+    body.append("productType","Диван «Линия»");
+    try {
+      const endpoint=document.querySelector('meta[name="photo-api"]').content;
+      const response=await fetch(endpoint,{method:"POST",body});
+      if(!response.ok) throw new Error("service");
+      const result=await response.json();
+      if(!result.objUrl) throw new Error("missing-obj");
+      const objResponse=await fetch(result.objUrl);
+      if(!objResponse.ok) throw new Error("obj-download");
+      const mesh=parsePhotoObj(await objResponse.text());
+      const width=Number(result.widthMm)||knownWidth;
+      const depth=Number(result.depthMm)||state.depth;
+      const height=Number(result.heightMm)||HEIGHT;
+      if(![width,depth,height].every(value=>Number.isFinite(value)&&value>0)) throw new Error("dimensions");
+      state.photoMeshes=mesh;
+      state.photoDims={width:Math.round(width),depth:Math.round(depth),height:Math.round(height)};
+      state.photoMode=true;
+      refresh();
+      setPhotoStatus("3D-модель получена. Проверьте габариты и скачайте изображение JPG или геометрию OBJ.","success");
+      closePhotoDialog();
+      toastMsg("Модель по фотографиям загружена");
+    } catch(error) {
+      setPhotoStatus("Снимки проверены, но сервис 3D-реконструкции пока не подключён. Для создания модели нужен серверный endpoint "+document.querySelector('meta[name="photo-api"]').content+".","error");
+    } finally {
+      button.disabled=false;button.textContent="Создать 3D-модель";
+    }
+  });
   loadSavedConfig();
   refresh();
 })();
