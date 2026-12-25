@@ -404,9 +404,7 @@
           <button class="btn secondary" id="makeOrderCard" type="button">Сформировать карточку заказа</button>
           <div class="btn-group">
             <button class="btn secondary" id="shareConfig" type="button">Скопировать ссылку</button>
-            <button class="btn secondary" id="loadConfigFile" type="button">Загрузить JSON</button>
           </div>
-          <input id="configFileInput" type="file" accept=".json,application/json" hidden>
           <div class="result-export-inline" aria-label="Экспорт результата">
             <div class="result-export-heading">Экспорт результата</div>
             <div class="btn-group">
@@ -414,7 +412,6 @@
               <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
             </div>
             <div class="btn-group">
-              <button class="btn secondary" id="resultJson" type="button">Скачать JSON</button>
               <button class="btn secondary" id="resultPdf" type="button">Скачать PDF</button>
             </div>
           </div>
@@ -1170,13 +1167,10 @@
   }));
   document.getElementById("resultJpg").addEventListener("click",exportJpg);
   document.getElementById("resultObj").addEventListener("click",exportObj);
-  document.getElementById("resultJson").addEventListener("click",saveConfig);
   document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
-  document.getElementById("loadConfigFile").addEventListener("click",()=>document.getElementById("configFileInput").click());
-  document.getElementById("configFileInput").addEventListener("change",e=>{importConfigFile(e.target.files[0]);e.target.value="";});
   document.getElementById("resultJpg").addEventListener("click",exportJpg);
   document.getElementById("resultObj").addEventListener("click",exportObj);
   document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
