@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="61">
+  <meta name="app-build-version" content="62">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1365,6 +1365,12 @@
       controls.classList.toggle("result-mode",index===3);
       controls.classList.toggle("materials-mode",index===2);
       controls.classList.toggle("modules-mode",index===1);
+      if(index!==3){
+        activeResultSection="view";
+        try{sessionStorage.removeItem("soft-furniture-result-section");}catch(_){}
+        document.querySelectorAll("[data-result]").forEach(btn=>btn.classList.toggle("active",btn.dataset.result==="view"));
+        renderResultPanel();
+      }
       const resultNav=document.getElementById("resultNav");
       if(resultNav)resultNav.hidden=index!==3;
       Array.from(controls.children).forEach(child=>{
@@ -1542,9 +1548,19 @@
   try {
     const section=sessionStorage.getItem("soft-furniture-result-section");
     const buttons=Array.from(document.querySelectorAll("[data-result]"));
-    if(buttons.some(b=>b.dataset.result===section)){activeResultSection=section;buttons.forEach(b=>b.classList.toggle("active",b.dataset.result===section));}
+    if(savedStep===3&&buttons.some(b=>b.dataset.result===section)){
+      activeResultSection=section;
+      buttons.forEach(b=>b.classList.toggle("active",b.dataset.result===section));
+    }else{
+      activeResultSection="view";
+      sessionStorage.removeItem("soft-furniture-result-section");
+      buttons.forEach(b=>b.classList.toggle("active",b.dataset.result==="view"));
+    }
     renderResultPanel();
-  } catch (_) {}
+  } catch (_) {
+    activeResultSection="view";
+    renderResultPanel();
+  }
 })();
 </script>
 <script>
