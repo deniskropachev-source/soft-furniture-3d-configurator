@@ -387,6 +387,8 @@
 <script>
 (() => {
   const HEIGHT = 850;
+  const POUF_HEIGHT = 450;
+  const productHeight = () => state.category==="poufs" ? POUF_HEIGHT : HEIGHT;
   const catalog={
  sofas:{label:"Диваны",singular:"Диван",models:[
  {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
@@ -525,7 +527,7 @@
   function refresh() {
     const shownWidth=state.photoMode?state.photoDims.width:state.width;
     const shownDepth=state.photoMode?state.photoDims.depth:state.depth;
-    const shownHeight=state.photoMode?state.photoDims.height:HEIGHT;
+    const shownHeight=state.photoMode?state.photoDims.height:productHeight();
     const activeCategory=catalog[state.category],activeModel=activeCategory.models[state.model];
     const productName=state.photoMode?"Модель по фотографиям":activeCategory.singular+" «"+activeModel.name+"»";
     document.getElementById("mainProductTitle").textContent=productName;
@@ -539,7 +541,7 @@
     document.getElementById("sumWidth").textContent=shownWidth+" мм";
     document.getElementById("sumDepth").textContent=shownDepth+" мм";
     document.getElementById("sumHeight").textContent=shownHeight+" мм";
-    document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":"850 мм · фиксирована";
+    document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":shownHeight+" мм · фиксирована";
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
@@ -566,6 +568,8 @@
     document.getElementById("exportObj").disabled=blocked;
     document.getElementById("exportJpg").disabled=blocked;
     makeModels();
+    const showModules=state.category!=="poufs";
+    ["backOptions","armOptions","seatOptions"].forEach(id=>document.getElementById(id).closest(".control-block").style.display=showModules?"":"none");
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
@@ -606,20 +610,20 @@
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
     if(state.category==="poufs"){
-      const topH=state.model===2?135:state.model===3?185:170;
+      const poufBase=260, topH=190;
       if(state.model===3){
-        addRoundPrism(meshes,"Круглое основание пуфика",0,0,0,W-45,D-45,base,"#40515b",fabric.color);
-        addRoundPrism(meshes,"Круглая мягкая подушка",0,0,base,W,D,topH,fabric.color,fabric.light);
-        addRoundPrism(meshes,"Декоративный верхний кант",0,0,base+topH-10,W*.91,D*.91,18,fabric.light,fabric.light);
+        addRoundPrism(meshes,"Круглое основание пуфика",0,0,0,W-45,D-45,poufBase,"#40515b",fabric.color);
+        addRoundPrism(meshes,"Круглая мягкая подушка",0,0,poufBase,W,D,topH,fabric.color,fabric.light);
+        addRoundPrism(meshes,"Декоративный верхний кант",0,0,poufBase+topH-10,W*.91,D*.91,18,fabric.light,fabric.light);
       } else {
-        addBox(meshes,"Основание пуфика",0,0,0,W-35,D-35,base,state.model===4?"#33434c":"#40515b",fabric.color,0);
-        addBox(meshes,state.model===2?"Удлинённая подушка":"Мягкая верхняя подушка",0,0,base,W,D,topH,fabric.color,fabric.light,0);
+        addBox(meshes,"Основание пуфика",0,0,0,W-35,D-35,poufBase,state.model===4?"#33434c":"#40515b",fabric.color,0);
+        addBox(meshes,state.model===2?"Удлинённая подушка":"Мягкая верхняя подушка",0,0,poufBase,W,D,topH,fabric.color,fabric.light,0);
         if(state.model===1){
-          addBox(meshes,"Верхняя мягкая секция",0,0,base+topH-12,W*.82,D*.82,24,fabric.light,fabric.color,0);
+          addBox(meshes,"Верхняя мягкая секция",0,0,poufBase+topH-12,W*.82,D*.82,24,fabric.light,fabric.color,0);
         }
         if(state.model===4){
-          addBox(meshes,"Крышка сундука",0,0,base+topH-18,W+8,D+8,28,fabric.light,fabric.color,0);
-          addBox(meshes,"Передняя ручка",0,D/2+4,base+topH/2,Math.min(150,W*.3),14,24,"#89949a","#b4bec3",0);
+          addBox(meshes,"Крышка сундука",0,0,poufBase+topH-18,W+8,D+8,28,fabric.light,fabric.color,0);
+          addBox(meshes,"Передняя ручка",0,D/2+4,poufBase+topH/2,Math.min(150,W*.3),14,24,"#89949a","#b4bec3",0);
         }
         if(state.model===0){
           addBox(meshes,"Декоративная нижняя платформа",0,0,22,W-10,D-10,28,"#293842","#52636d",0);
@@ -767,7 +771,7 @@
     ctx.restore();
   }
   function configObject() {
-    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
+    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
       upholstery:{name:fabrics[state.fabric].name,material:"рогожка",color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
