@@ -937,11 +937,25 @@
       const upholstered=isUpholsteryPart(mesh.name);
       out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\nusemtl "+(upholstered?"Upholstery":"Structure")+"\n";
       mesh.v.forEach(p=>{out+="v "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+p[2].toFixed(2)+"\n";});
-      const minX=Math.min(...mesh.v.map(p=>p[0])),maxX=Math.max(...mesh.v.map(p=>p[0]));
-      const minY=Math.min(...mesh.v.map(p=>p[1])),maxY=Math.max(...mesh.v.map(p=>p[1]));
-      const dx=Math.max(1,maxX-minX),dy=Math.max(1,maxY-minY);
-      mesh.v.forEach(p=>{out+="vt "+((p[0]-minX)/dx).toFixed(5)+" "+((p[1]-minY)/dy).toFixed(5)+"\n";});
-      mesh.faces.forEach(f=>{out+="f "+f.map(i=>(i+offset)+"/"+(i+offset)).join(" ")+"\n";});
+      let texOffset=1;
+      mesh.faces.forEach(face=>{
+        const p0=mesh.v[face[0]],p1=mesh.v[face[1]],p2=mesh.v[face[2]];
+        const ux=p1[0]-p0[0],uy=p1[1]-p0[1],uz=p1[2]-p0[2];
+        const vx=p2[0]-p0[0],vy=p2[1]-p0[1],vz=p2[2]-p0[2];
+        const nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);
+        const axis=nx>=ny&&nx>=nz?0:(ny>=nz?1:2);
+        const axes=axis===0?[1,2]:(axis===1?[0,2]:[0,1]);
+        const coords=face.map(index=>[mesh.v[index][axes[0]],mesh.v[index][axes[1]]]);
+        const minU=Math.min(...coords.map(p=>p[0])),maxU=Math.max(...coords.map(p=>p[0]));
+        const minV=Math.min(...coords.map(p=>p[1])),maxV=Math.max(...coords.map(p=>p[1]));
+        const du=Math.max(1,maxU-minU),dv=Math.max(1,maxV-minV);
+        const uvIndices=[];
+        coords.forEach(p=>{
+          out+="vt "+((p[0]-minU)/du).toFixed(5)+" "+((p[1]-minV)/dv).toFixed(5)+"\n";
+          uvIndices.push(texOffset++);
+        });
+        out+="f "+face.map((index,k)=>(index+offset)+"/"+uvIndices[k]).join(" ")+"\n";
+      });
       offset+=mesh.v.length;
     });
     const mtl=[
