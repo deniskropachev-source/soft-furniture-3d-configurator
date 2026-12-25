@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="87">
+  <meta name="app-build-version" content="88">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -729,9 +729,8 @@
       b.innerHTML="<strong>"+model.id+" · "+model.name+"</strong><span>"+model.sub+"</span>";
       b.addEventListener("click",()=>{
         state.model=i; state.width=model.width; state.depth=model.depth;
-        state.back=model.back; state.arm=model.arm; state.seat=model.seat;
-        state.photoMode=false; state.photoMeshes=null;
-        const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange"); wr.min=state.category==="sofas"?1600:500;wr.max=state.category==="sofas"?2600:1200;wr.value=state.width;dr.min=state.category==="sofas"?800:500;dr.max=state.category==="sofas"?1100:1200;dr.value=state.depth;
+        state.back=Math.min(2,model.back);state.arm=Math.min(2,model.arm);state.seat=Math.min(seatVariants.length-1,model.seat);
+        state.photoMode=false;state.photoMeshes=null;syncDimensionRangeLimits();
         document.getElementById("modelDropdown").classList.remove("open");
         
         refresh();
@@ -780,9 +779,16 @@
     const seat=seatVariants[state.seat];
     const minSeatWidth=seat.count===1?700:(seat.count===2?560:400);
     const seatWidth=Math.floor(innerWidth/seat.count);
-    if(seatWidth<minSeatWidth) {
-      issues.push("Для выбранного сиденья нужно не менее "+minSeatWidth+" мм на модуль; сейчас около "+seatWidth+" мм.");
+    if(state.category!=="poufs"){
+      if(innerWidth<=0)issues.push("Ширина между боковинами должна быть положительной.");
+      if(seatWidth<minSeatWidth)issues.push("Для выбранного сиденья нужно не менее "+minSeatWidth+" мм на модуль; сейчас около "+seatWidth+" мм.");
+      if(state.category==="chairs"&&state.depth-145<500)issues.push("Глубина посадки кресла должна быть не менее 500 мм.");
+      if(state.category==="sofas"&&state.depth-165<500)issues.push("Глубина посадки дивана должна быть не менее 500 мм.");
+      if(state.supportHeight===2&&state.height<800)issues.push("Высокие опоры не сочетаются с низкой конструкцией изделия.");
     }
+    const limits=dimensionLimits();
+    if(state.width<limits.minW||state.width>limits.maxW)issues.push("Ширина выходит за диапазон выбранной модели.");
+    if(state.depth<limits.minD||state.depth>limits.maxD)issues.push("Глубина выходит за диапазон выбранной модели.");
     const back=backVariants[state.back];
     if(back.split) {
       const backCount=Math.max(2,Math.min(4,Math.round(innerWidth/520)));
@@ -818,8 +824,17 @@
     }else if(activeResultSection==="materials"){
       html='<h2>Материалы и обивка</h2><p class="result-lead">Материал, выбранный для текущей конфигурации.</p><div class="result-data-card"><div class="result-material-row"><div><small>Тип ткани</small><strong>'+resultEscape(fabricType.name)+'</strong></div><div class="result-swatch" style="background:'+resultEscape(fabric.color)+'"></div></div><div class="result-material-row"><div><small>Цвет ткани</small><strong>'+resultEscape(fabric.name)+'</strong></div><div class="result-swatch" style="background:'+resultEscape(fabric.color)+'"></div></div><div class="result-material-row"><span>Артикул</span><strong>'+resultEscape(fabric.code||"Не указан в каталоге")+'</strong></div></div><div class="result-note">Производитель, состав, износостойкость и расход ткани появятся после подключения подтверждённых данных поставщика и производственных нормативов.</div>';
     }else if(activeResultSection==="check"){
-      const checks=[["Габариты","Диапазоны ширины, глубины и высоты применены"],["Совместимость модулей",issues.length?"Есть замечания по сочетанию выбранных модулей":"Конфигурация проходит текущую проверку совместимости"],["Материал","Выбран тип ткани и оттенок"],["Инженерная проверка","Требует подключения геометрии и правил Inventor"]];
-      html='<h2>Проверка конфигурации</h2><p class="result-lead">Автоматические проверки доступных правил конфигуратора.</p><div class="result-data-card">'+checks.map((c,i)=>'<div class="result-check-row"><div><strong>'+resultEscape(c[0])+'</strong><p>'+resultEscape(c[1])+'</p></div><span class="result-status '+(i===1&&issues.length?"warning":i===3?"warning":"")+'">'+(i===1&&issues.length?"Замечание":i===3?"Не подключено":"Проверено")+'</span></div>').join("")+'</div>'+(issues.length?'<div class="result-note">'+resultEscape(issues.join(" "))+'</div>':'')+'<div class="result-note">Проверка не заменяет инженерную валидацию геометрии, соединений, пересечений и производственных допусков.</div>';
+      const limits=dimensionLimits();
+      const checks=[
+        ["Ширина изделия",state.width+" мм · диапазон "+limits.minW+"–"+limits.maxW+" мм",state.width>=limits.minW&&state.width<=limits.maxW],
+        ["Глубина изделия",state.depth+" мм · диапазон "+limits.minD+"–"+limits.maxD+" мм",state.depth>=limits.minD&&state.depth<=limits.maxD],
+        ["Фиксированная высота",productHeight()+" мм · определяется моделью",true],
+        ["Посадочное место",issues.some(x=>/сидень|посадк|между боковинами/i.test(x))?"Требуется корректировка":"Размеры посадки проходят текущие правила",!issues.some(x=>/сидень|посадк|между боковинами/i.test(x))],
+        ["Совместимость модулей",issues.length?"Обнаружены ограничения":"Выбранные модули совместимы",issues.length===0],
+        ["Материал обивки",fabricTypes[state.fabricType].name+" · "+fabrics[state.fabric].name,true],
+        ["Инженерная проверка Inventor","Геометрия, крепления и производственные допуски не подключены",false]
+      ];
+      html='<h2>Проверка конфигурации</h2><p class="result-lead">Автоматическая проверка габаритов, посадочного места и совместимости выбранных модулей.</p><div class="result-data-card">'+checks.map(c=>'<div class="result-check-row"><div><strong>'+resultEscape(c[0])+'</strong><p>'+resultEscape(c[1])+'</p></div><span class="result-status '+(c[2]?"":"warning")+'">'+(c[2]?"Проверено":"Требует внимания")+'</span></div>').join("")+'</div>'+(issues.length?'<div class="result-note">'+resultEscape(issues.join(" "))+'</div>':'<div class="result-note">Текущие правила конфигуратора не выявили конфликтов.</div>')+'<div class="result-note">Проверка предварительная. Полная инженерная валидация геометрии, соединений, пересечений и допусков выполняется после интеграции с Autodesk Inventor.</div>';
     }else if(activeResultSection==="docs"){
       html='<h2>Документы и экспорт</h2><p class="result-lead">Подготовка материалов по текущей конфигурации.</p><div class="result-panel-grid">'+card("Карточка заказа","PDF","Характеристики, комплектация, материалы и поля для подписей сторон")+card("Изображение","JPG","Визуальное представление изделия")+card("3D-модель","OBJ","Экспорт доступной геометрии конфигуратора")+card("Конфигурация","Ссылка","Передача выбранных параметров")+'</div><div class="result-doc-actions"><button class="btn primary" type="button" data-result-action="order">Сформировать карточку заказа PDF</button><button class="btn secondary" type="button" data-result-action="jpg">Скачать JPG</button><button class="btn secondary" type="button" data-result-action="obj">Скачать OBJ</button><button class="btn secondary" type="button" data-result-action="share">Скопировать ссылку</button></div><div class="result-note">PDF сохраняется только после нажатия кнопки формирования карточки заказа. Файлы формируются в текущем браузере.</div>';
     }
@@ -1520,13 +1535,21 @@
       toastMsg("Конфигурация открыта по ссылке");return true;
     } catch(e){toastMsg("Ссылка содержит некорректную конфигурацию");return false;}
   }
-  function syncDimensionRangeLimits() {
-    const isSofa=state.category==="sofas";
-    const widthRange=document.getElementById("widthRange");
-    const depthRange=document.getElementById("depthRange");
-    widthRange.min=isSofa?1600:500;widthRange.max=isSofa?2600:1200;
-    depthRange.min=isSofa?800:500;depthRange.max=isSofa?1100:1200;
-    widthRange.value=state.width;depthRange.value=state.depth;
+  function dimensionLimits(){
+    const model=catalog[state.category].models[state.model];
+    const bounds=state.category==="sofas"?{w:[1600,2600],d:[800,1100]}:state.category==="chairs"?{w:[700,1200],d:[700,1200]}:{w:[500,1200],d:[500,1200]};
+    return {minW:model.minWidth??bounds.w[0],maxW:model.maxWidth??bounds.w[1],minD:model.minDepth??bounds.d[0],maxD:model.maxDepth??bounds.d[1]};
+  }
+  function snapDimension(value,min,max){return Math.max(min,Math.min(max,min+Math.round((value-min)/100)*100));}
+  function fixedHeightForCurrentModel(){const model=catalog[state.category].models[state.model];return model.fixedHeight??(state.category==="poufs"?450:state.category==="chairs"?850:900);}
+  function syncDimensionRangeLimits(){
+    const l=dimensionLimits(),wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
+    wr.min=l.minW;wr.max=l.maxW;wr.step=100;dr.min=l.minD;dr.max=l.maxD;dr.step=100;
+    state.width=snapDimension(state.width,l.minW,l.maxW);state.depth=snapDimension(state.depth,l.minD,l.maxD);state.height=fixedHeightForCurrentModel();
+    wr.value=state.width;dr.value=state.depth;
+    const h=document.getElementById("heightRangeWrap");
+    if(h){h.innerHTML='<div class="label-row"><span class="label">Высота изделия</span><output class="value" id="heightValue">'+state.height+' мм</output></div><p class="range-note">Высота фиксирована для выбранной модели и не изменяется покупателем.</p>';h.style.display=state.photoMode?"none":"";}
+    document.getElementById("poufFixedHeight").style.display="none";
   }
   function loadSavedConfig() {
     try {
@@ -1620,7 +1643,7 @@
   });
   document.getElementById("widthRange").addEventListener("input",e=>{state.width=Number(e.target.value);refresh();});
   document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
-  document.getElementById("heightRange").addEventListener("input",e=>{state.height=Number(e.target.value);refresh();});
+  // Product height is fixed by the selected model; buyers can change width and depth only.
   document.querySelectorAll("[data-result]").forEach(btn=>btn.addEventListener("click",()=>{
     activeResultSection=btn.dataset.result;
     try { sessionStorage.setItem("soft-furniture-result-section",activeResultSection); } catch (_) {}
@@ -1642,13 +1665,10 @@
   document.getElementById("categoryPicker").addEventListener("click",e=>{
     const tab=e.target.closest(".category-tab");if(!tab)return;
     const category=tab.dataset.category;if(category===state.category)return;
-    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=900;
+    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;
     document.getElementById("modelDropdown").classList.remove("open");
-    const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=m.back;state.arm=m.arm;state.seat=m.seat;
-    const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
-    wr.min=category==="sofas"?1600:500;wr.max=category==="sofas"?2600:1200;wr.value=state.width;
-    dr.min=category==="sofas"?800:500;dr.max=category==="sofas"?1100:1200;dr.value=state.depth;
-    document.getElementById("heightRange").value=state.height;
+    const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=Math.min(2,m.back);state.arm=Math.min(2,m.arm);state.seat=Math.min(seatVariants.length-1,m.seat);
+    syncDimensionRangeLimits();
     refresh();document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
     toastMsg("Открыта категория: "+catalog[category].label);
   });
