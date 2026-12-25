@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="48">
+  <meta name="app-build-version" content="49">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -126,7 +126,7 @@
     }
     .option:hover { border-color:#4b6a7c; transform:translateY(-1px); }
     .option.selected { border-color:var(--blue); background:#142b38; box-shadow:inset 0 0 0 1px rgba(88,199,245,.14); }
-    .option-icon { display:block; height:18px; margin-bottom:3px; color:#87a3b4; }
+    .option-icon { display:block; height:32px; margin-bottom:3px; color:#87a3b4; }
     .option.selected .option-icon { color:var(--blue); }
     .option strong { display:block; font-size:11px; line-height:1.2; }
     .option span:last-child { display:block; color:#8f9eaa; font-size:10px; margin-top:3px; }
@@ -345,11 +345,11 @@
         </section>
 
         <section class="control-block">
-          <div class="section-head"><h2>Спинка</h2><small>5 вариантов</small></div>
+          <div class="section-head"><h2>Спинка</h2><small>10 вариантов</small></div>
           <div class="options" id="backOptions"></div>
         </section>
         <section class="control-block">
-          <div class="section-head"><h2>Боковины</h2><small>5 вариантов</small></div>
+          <div class="section-head"><h2>Боковины</h2><small>10 вариантов</small></div>
           <div class="options" id="armOptions"></div>
         </section>
         <section class="control-block">
@@ -492,14 +492,24 @@
     {name:"Низкая", sub:"лаконичный профиль", height:315, tilt:0},
     {name:"Высокая", sub:"выраженная опора", height:480, tilt:0},
     {name:"Подушки", sub:"раздельные секции", height:390, tilt:0, split:true},
-    {name:"Наклонная", sub:"мягкий наклон", height:405, tilt:70}
+    {name:"Наклонная", sub:"мягкий наклон", height:405, tilt:70},
+    {name:"Ступенчатая",sub:"двухуровневый профиль",height:450,tilt:0,profile:"step"},
+    {name:"Валик",sub:"округлый верх",height:410,tilt:0,profile:"roll"},
+    {name:"Секционная",sub:"три вертикальные секции",height:430,tilt:0,profile:"sections"},
+    {name:"Поясничная",sub:"дополнительная опора",height:440,tilt:0,profile:"lumbar"},
+    {name:"Трапеция",sub:"сужение кверху",height:460,tilt:0,profile:"taper"}
   ];
   const armVariants = [
     {name:"Классика", sub:"средняя ширина", width:150, height:500},
     {name:"Тонкая", sub:"компактная", width:95, height:480},
     {name:"Широкая", sub:"мягкая опора", width:220, height:490},
     {name:"Низкая", sub:"открытый силуэт", width:155, height:390},
-    {name:"Высокая", sub:"выразительный профиль", width:145, height:555}
+    {name:"Высокая", sub:"выразительный профиль", width:145, height:555},
+    {name:"Ступень",sub:"понижение спереди",width:155,height:510,profile:"step"},
+    {name:"Валик",sub:"округлый верх",width:180,height:500,profile:"roll"},
+    {name:"Накладка",sub:"мягкая верхняя секция",width:190,height:510,profile:"cap"},
+    {name:"Укороченная",sub:"открытый передний край",width:145,height:480,profile:"short"},
+    {name:"Трапеция",sub:"сужение кверху",width:200,height:520,profile:"taper"}
   ];
   const seatVariants = [
     {name:"Одна подушка", sub:"цельный модуль", count:1, style:"plain"},
@@ -545,6 +555,11 @@
   }
 
   const iconSvg = '<svg width="40" height="23" viewBox="0 0 40 23" fill="none" aria-hidden="true"><path d="M5 13V9.5a3 3 0 0 1 6 0V13h18V9.5a3 3 0 0 1 6 0V13a3 3 0 0 1 2.5 3V19h-33v-3A3 3 0 0 1 5 13Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 19v2m24-2v2M11 13h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  function moduleIcon(type,i){
+    const backs=["M8 28V8H56V28Z","M8 28V17H56V28Z","M8 28V3H56V28Z","M8 28V8H30V28ZM34 28V8H56V28Z","M8 28L15 5H56L49 28Z","M8 28V14H20V5H44V14H56V28Z","M8 28V12Q8 4 16 4H48Q56 4 56 12V28Z","M8 28V7H22V28ZM25 28V7H39V28ZM42 28V7H56V28Z","M8 28V5H56V28ZM12 23H52V14H12Z","M8 28L17 5H47L56 28Z"];
+    const arms=["M8 28V8H56V28Z","M8 28V10H56V28Z M8 10L16 5H60L56 10","M5 28V8H59V28Z M5 8L17 2H63L59 8","M8 28V19H56V28Z","M8 28V3H56V28Z","M8 28V6H31V17H56V28Z","M8 28V13Q8 4 17 4H47Q56 4 56 13V28Z","M8 28V12H56V28ZM5 12V5H59V12Z","M8 28V8H40V28Z","M8 28L16 5H48L56 28Z"];
+    return '<svg viewBox="0 0 64 32" width="64" height="32" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5"><path d="'+(type==="back"?backs:arms)[i]+'"/></svg>';
+  }
   function makeOptions(containerId, list, selected, type) {
     const root = document.getElementById(containerId);
     root.innerHTML = "";
@@ -554,7 +569,7 @@
       b.className = "option" + (i===selected ? " selected" : "");
       b.disabled = state.photoMode;
       b.setAttribute("aria-pressed", i===selected ? "true" : "false");
-      b.innerHTML = '<span class="option-icon">'+iconSvg+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
+      b.innerHTML = '<span class="option-icon">'+(type==='back'||type==='arm'?moduleIcon(type,i):iconSvg)+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
       b.addEventListener("click", () => { state[type]=i; refresh(); });
       root.appendChild(b);
     });
@@ -721,13 +736,33 @@
     const baseModel=catalog[state.category].models[state.model];
     const widthScale=W/baseModel.width, depthScale=D/baseModel.depth;
     const armBase=armVariants[state.arm];
-    const arm={...armBase,width:armBase.width*widthScale};
-    const backThickness=155*depthScale;
-    const chairBackThickness=170*depthScale;
+    const arm={...armBase};
+    const backThickness=155;
+    const chairBackThickness=170;
     const scaleFurnitureHeight=items=>{const k=state.height/850;items.forEach(m=>m.v.forEach(p=>{p[2]*=k;}));return items;};
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
+    function armMesh(name,x,d){
+      const w=arm.width,h=arm.height,p=arm.profile, c=fabric.color,l=fabric.light;
+      const box=(suffix,y,z,ww,dd,hh)=>addBox(meshes,name+suffix,x,y,z,ww,dd,hh,c,l,0);
+      if(p==="step"){box("",0,0,w,d,h*.65);box(" задняя секция",-d*.25,h*.65,w,d*.5,h*.35);}
+      else if(p==="roll"){box("",0,0,w,d,h*.78);for(let j=0;j<8;j++){const a=j/8,b=(j+1)/8;box(" округление",0,h*.78+a*h*.22,w*Math.sqrt(1-b*b+.01),d,h*.22/8);}}
+      else if(p==="cap"){box("",0,0,w*.75,d,h-85);box(" накладка",0,h-85,w,d,85);}
+      else if(p==="short"){box("",-d*.17,0,w,d*.66,h);}
+      else if(p==="taper"){for(let j=0;j<10;j++)box(" секция",0,j*h/10,w*(1-.45*j/9),d,h/10);}
+      else box("",0,0,w,d,h);
+    }
+    function backMesh(name,w,y,z,d,h){
+      const p=back.profile,c=fabric.color,l=fabric.light;
+      const box=(suffix,x,yy,zz,ww,dd,hh)=>addBox(meshes,name+suffix,x,yy,zz,ww,dd,hh,c,l,back.tilt);
+      if(p==="step"){box("",0,y,z,w,d,h*.72);box(" верх",0,y,z+h*.72,w*.65,d,h*.28);}
+      else if(p==="roll"){box("",0,y,z,w,d,h*.8);for(let j=0;j<8;j++){const a=j/8,b=(j+1)/8;box(" округление",0,y,z+h*.8+a*h*.2,w,d*Math.sqrt(1-b*b+.01),h*.2/8);}}
+      else if(p==="sections"||back.split){const n=p==="sections"?3:Math.max(2,Math.min(4,Math.round(w/520)));for(let j=0;j<n;j++)box(" секция "+(j+1),-w/2+w/n*(j+.5),y,z,w/n-12,d,h);}
+      else if(p==="lumbar"){box("",0,y,z,w,d*.65,h);box(" поясничная опора",0,y+d*.32,z+25,w*.94,d*.35,h*.35);}
+      else if(p==="taper"){for(let j=0;j<12;j++)box(" секция",0,y,z+j*h/12,w*(1-.25*j/11),d,h/12);}
+      else box("",0,y,z,w,d,h);
+    }
     if(state.category==="poufs"){
       const poufBase=260, topH=190;
       if(state.model===3){
@@ -756,9 +791,9 @@
       const seatForward=state.model===4?frontY-((D-90)/2)-85:frontY-((D-140)/2)-70;
       addBox(meshes,"Основание кресла",0,0,150,W-30,D-35,145,"#465761",fabric.light,0);
       addBox(meshes,state.model===4?"Удлинённая подушка лаунж":"Подушка сиденья",0,seatForward,seatZ+135,cw,seatDepth,90,fabric.color,fabric.light,0);
-      addBox(meshes,state.model===2?"Низкая спинка кресла":"Спинка кресла",0,rearY+155,base+cushionH,cw,(state.model===4?195:chairBackThickness),back.height+65,fabric.color,fabric.light,back.tilt);
-      addBox(meshes,"Левый подлокотник",-W/2+arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
-      addBox(meshes,"Правый подлокотник",W/2-arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
+      backMesh("Спинка кресла",cw,rearY+155,base+cushionH,state.model===4?195:chairBackThickness,back.height+65);
+      armMesh("Левый подлокотник",-W/2+arm.width/2,D-25);
+      armMesh("Правый подлокотник",W/2-arm.width/2,D-25);
       if(state.model===3){
         addBox(meshes,"Левое боковое крыло спинки",-W*.34,rearY+155,base+cushionH+back.height*.48,90,145*depthScale,back.height*.9,fabric.color,fabric.light,-25);
         addBox(meshes,"Правое боковое крыло спинки",W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
@@ -775,8 +810,8 @@
       return scaleFurnitureHeight(meshes);
     }
     addBox(meshes,"Каркас сиденья",0,0,150,W-35,D-50,150,"#4c5961","#76858d",0);
-    addBox(meshes,"Левая боковина",-W/2+arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
-    addBox(meshes,"Правая боковина",W/2-arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
+    armMesh("Левая боковина",-W/2+arm.width/2,D-20);
+    armMesh("Правая боковина",W/2-arm.width/2,D-20);
     addBox(meshes,"Верх сиденья",0,frontY-40,seatZ,innerW,D-150,cushionH,fabric.color,fabric.light,0);
     if (seat.count>1) {
       const sw=innerW/seat.count;
@@ -793,13 +828,7 @@
     const backDepth=backThickness;
     const backCenterY=rearY+backDepth/2+25*depthScale;
     const backBottom=base+cushionH+12;
-    if(back.split) {
-      const count=Math.max(2,Math.min(4,Math.round(innerW/520)));
-      const bw=innerW/count;
-      for(let i=0;i<count;i++) addBox(meshes,"Подушка спинки "+(i+1),-innerW/2+bw*(i+.5),backCenterY,backBottom,bw-18,backDepth,back.height,fabric.color,fabric.light,back.tilt);
-    } else {
-      addBox(meshes,"Спинка",0,backCenterY,backBottom,innerW,backDepth,back.height,fabric.color,fabric.light,back.tilt);
-    }
+    backMesh("Спинка",innerW,backCenterY,backBottom,backDepth,back.height);
     if(state.model===1){
       addBox(meshes,"Верхняя декоративная полоса спинки",0,backCenterY,backBottom+back.height-24,innerW*.92,backDepth*.72,24,fabric.light,fabric.color,0);
     }
