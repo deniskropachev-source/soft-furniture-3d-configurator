@@ -57,6 +57,9 @@
     .result-nav-btn span:first-child { width:24px; text-align:center; font-size:18px; }
     .workspace.result-mode .stage { min-height:560px; }
     .workspace.result-mode .summary { align-self:start; }
+    .result-export-inline { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+    .result-export-heading { font-size:12px; font-weight:750; color:var(--muted); padding:2px 2px 0; }
+    .result-export-inline .btn-group { margin:0; }
     .result-export { display:none; grid-column:2 / 4; margin-top:14px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
     .workspace.result-mode + .result-export { display:block; }
     .result-export h2 { margin:0 0 14px; font-size:16px; }
@@ -404,23 +407,21 @@
             <button class="btn secondary" id="loadConfigFile" type="button">Загрузить JSON</button>
           </div>
           <input id="configFileInput" type="file" accept=".json,application/json" hidden>
-          <div class="btn-group">
-            <button class="btn secondary" id="exportJpg" type="button">Скачать JPG</button>
-            <button class="btn secondary" id="exportObj" type="button">Скачать OBJ</button>
+          <div class="result-export-inline" aria-label="Экспорт результата">
+            <div class="result-export-heading">Экспорт результата</div>
+            <div class="btn-group">
+              <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
+              <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
+            </div>
+            <div class="btn-group">
+              <button class="btn secondary" id="resultJson" type="button">Скачать JSON</button>
+              <button class="btn secondary" id="resultPdf" type="button">Скачать PDF</button>
+            </div>
           </div>
           <p class="fineprint">Экспорт и сохранение работают в этом прототипе локально в браузере.</p>
         </div>
       </aside>
     </div>
-    <section class="result-export" aria-label="Экспорт результата">
-      <h2>Экспорт результата</h2>
-      <div class="result-export-actions">
-        <button class="btn secondary" id="resultJpg" type="button">▧ Скачать JPG</button>
-        <button class="btn secondary" id="resultObj" type="button">⬡ Скачать OBJ</button>
-        <button class="btn secondary" id="resultJson" type="button">{ } Скачать JSON</button>
-        <button class="btn secondary" id="resultPdf" type="button">▤ Скачать PDF</button>
-      </div>
-    </section>
   </main>
   <section class="photo-backdrop" id="photoBackdrop" role="dialog" aria-modal="true" aria-labelledby="photoTitle" aria-hidden="true">
     <div class="photo-modal">
