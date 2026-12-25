@@ -367,6 +367,11 @@
         </div>
         <div class="actions">
           <button class="btn primary" id="saveConfig" type="button">Сохранить конфигурацию</button>
+          <div class="btn-group">
+            <button class="btn secondary" id="shareConfig" type="button">Скопировать ссылку</button>
+            <button class="btn secondary" id="loadConfigFile" type="button">Загрузить JSON</button>
+          </div>
+          <input id="configFileInput" type="file" accept=".json,application/json" hidden>
           <button class="btn photo-action" id="openPhoto" type="button">Создать модель по фотографиям</button>
           <div class="btn-group">
             <button class="btn secondary" id="exportJpg" type="button">Скачать JPG</button>
@@ -979,6 +984,53 @@
     if(typeof updatePhotoImportState==="function") updatePhotoImportState();
     refresh();toastMsg("Параметры сброшены");
   }
+  function applyConfig(saved) {
+    if(!saved||saved.schemaVersion!==1||!saved.dimensions)throw new Error("Неподдерживаемый формат конфигурации");
+    if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;
+    const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);
+    if(modelIndex>=0)state.model=modelIndex;
+    const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
+    if(width>=1600&&width<=2600&&width%100===0)state.width=width;
+    if(depth>=800&&depth<=1100&&depth%100===0)state.depth=depth;
+    const height=Number(saved.dimensions.height);
+    if(height>=700&&height<=1100&&height%100===0)state.height=height;
+    const b=backVariants.findIndex(x=>x.name===saved.modules?.back);
+    const a=armVariants.findIndex(x=>x.name===saved.modules?.arms);
+    const se=seatVariants.findIndex(x=>x.name===saved.modules?.seat);
+    if(b>=0)state.back=b;if(a>=0)state.arm=a;if(se>=0)state.seat=se;
+    const typeIndex=fabricTypes.findIndex(x=>x.id===saved.upholstery?.materialId);
+    if(typeIndex>=0){state.fabricType=typeIndex;fabrics=fabricsByType[typeIndex];}
+    const f=fabrics.findIndex(x=>x.name===saved.upholstery?.name);
+    if(f>=0)state.fabric=f;
+    document.querySelectorAll(".category-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.category===state.category));
+    document.getElementById("widthRange").value=state.width;
+    document.getElementById("depthRange").value=state.depth;
+    document.getElementById("heightRange").value=state.height;
+    refresh();
+  }
+  function shareConfig() {
+    const config=configObject();
+    const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(config))));
+    const url=new URL(location.href);url.searchParams.set("config",encoded);
+    navigator.clipboard.writeText(url.toString()).then(()=>toastMsg("Ссылка на конфигурацию скопирована"))
+      .catch(()=>toastMsg("Не удалось скопировать ссылку — проверьте разрешение браузера"));
+  }
+  function importConfigFile(file) {
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{try{const config=JSON.parse(reader.result);applyConfig(config);localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config));toastMsg("Конфигурация загружена");}
+      catch(e){toastMsg("Не удалось загрузить JSON: проверьте файл");}};
+    reader.readAsText(file);
+  }
+  function loadSharedConfig() {
+    try {
+      const encoded=new URLSearchParams(location.search).get("config");
+      if(!encoded)return false;
+      const config=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      applyConfig(config);localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config));
+      toastMsg("Конфигурация открыта по ссылке");return true;
+    } catch(e){toastMsg("Ссылка содержит некорректную конфигурацию");return false;}
+  }
   function loadSavedConfig() {
     try {
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
@@ -1025,6 +1077,9 @@
   document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
   document.getElementById("heightRange").addEventListener("input",e=>{state.height=Number(e.target.value);refresh();});
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
+  document.getElementById("shareConfig").addEventListener("click",shareConfig);
+  document.getElementById("loadConfigFile").addEventListener("click",()=>document.getElementById("configFileInput").click());
+  document.getElementById("configFileInput").addEventListener("change",e=>{importConfigFile(e.target.files[0]);e.target.value="";});
   document.getElementById("exportJpg").addEventListener("click",exportJpg);
   document.getElementById("exportObj").addEventListener("click",exportObj);
   document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
@@ -1146,7 +1201,7 @@
       updatePhotoImportState();
     }
   });
-  loadSavedConfig();
+  if(!loadSharedConfig())loadSavedConfig();
   refresh();
 })();
 </script>
