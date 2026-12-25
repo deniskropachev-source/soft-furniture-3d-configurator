@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="57">
+  <meta name="app-build-version" content="58">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -887,8 +887,9 @@
     ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
     for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
     ctx.closePath();ctx.clip();
-    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-    const x=Math.min(...xs)-8,y=Math.min(...ys)-8,w=Math.max(...xs)-Math.min(...xs)+16,h=Math.max(...ys)-Math.min(...ys)+16;
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for(const point of points){minX=Math.min(minX,point.x);minY=Math.min(minY,point.y);maxX=Math.max(maxX,point.x);maxY=Math.max(maxY,point.y);}
+    const x=minX-8,y=minY-8,w=maxX-minX+16,h=maxY-minY+16;
     if(type==="eco-leather") {
       const gloss=ctx.createLinearGradient(x,y,x+w,y+h);
       gloss.addColorStop(0,"rgba(255,255,255,.13)");gloss.addColorStop(.5,"rgba(255,255,255,.015)");gloss.addColorStop(1,"rgba(0,0,0,.09)");
@@ -944,6 +945,7 @@
     ctx.beginPath(); ctx.ellipse(w/2,h*.80,w*.30,22,0,0,Math.PI*2);ctx.fill();
     const drawn=[];
     meshes.forEach(mesh=>{
+      const upholstered=isUpholsteryPart(mesh.name);
       mesh.faces.forEach((face,fi)=>{
         const pts=face.map(i=>project(mesh.v[i]));
         const depth=pts.reduce((a,p)=>a+p.depth,0)/pts.length;
@@ -953,7 +955,6 @@
         const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz;
         const light=.62+Math.max(0,(nx*(-.45)+ny*(-.68)+nz*.75)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1))*.48;
         let col=(fi===1?mesh.topColor:mesh.color);
-        const upholstered=isUpholsteryPart(mesh.name);
         if(upholstered) col=(fi===1?fabrics[state.fabric].light:fabrics[state.fabric].color);
         drawn.push({pts,depth,col:shade(col,light),fabric:upholstered});
       });
