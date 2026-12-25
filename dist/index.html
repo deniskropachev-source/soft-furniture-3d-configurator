@@ -681,8 +681,8 @@
     }
     const blocked=issues.length>0&&!state.photoMode;
     document.getElementById("saveConfig").disabled=blocked;
-    document.getElementById("exportObj").disabled=blocked;
-    document.getElementById("exportJpg").disabled=blocked;
+    document.getElementById("resultObj").disabled=blocked;
+    document.getElementById("resultJpg").disabled=blocked;
     makeModels();
     const showModules=state.category!=="poufs";
     ["backOptions","armOptions","seatOptions"].forEach(id=>document.getElementById(id).closest(".control-block").style.display=showModules?"":"none");
@@ -1177,8 +1177,8 @@
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
   document.getElementById("loadConfigFile").addEventListener("click",()=>document.getElementById("configFileInput").click());
   document.getElementById("configFileInput").addEventListener("change",e=>{importConfigFile(e.target.files[0]);e.target.value="";});
-  document.getElementById("exportJpg").addEventListener("click",exportJpg);
-  document.getElementById("exportObj").addEventListener("click",exportObj);
+  document.getElementById("resultJpg").addEventListener("click",exportJpg);
+  document.getElementById("resultObj").addEventListener("click",exportObj);
   document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
     const menu=document.getElementById("modelDropdown"),open=menu.classList.toggle("open");
     document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded",String(open));
