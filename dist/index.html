@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="85">
+  <meta name="app-build-version" content="86">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -627,7 +627,7 @@
     const signature=JSON.stringify([state.category,state.model,state.width,state.depth,state.height,state.back,state.arm,state.seat,state.support,state.supportHeight,state.fabricType,state.fabric,state.photoMode,meshes.length]);
     if(signature===threeModelSignature)return;
     threeModelSignature=signature;
-    while(modelRoot.children.length){const child=modelRoot.children.pop();child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose();}
+    while(modelRoot.children.length){const child=modelRoot.children[0];modelRoot.remove(child);child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose();}
     meshes.forEach(part=>{
       const positions=[],groups=[],materials=[],materialMap=new Map();
       const upholstered=isUpholsteryPart(part.name);
@@ -661,7 +661,7 @@
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     const width=Math.max(1,Math.round(rect.width)),height=Math.max(1,Math.round(rect.height));
-    renderer.setSize(width,height,false);
+    if(canvas.width!==Math.round(width*renderer.getPixelRatio())||canvas.height!==Math.round(height*renderer.getPixelRatio()))renderer.setSize(width,height,false);
     camera.aspect=width/height;camera.updateProjectionMatrix();
     buildThreeModel();
     const dimensions=state.photoMode?state.photoDims:{width:state.width,depth:state.depth,height:state.height};
