@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="78">
+  <meta name="app-build-version" content="79">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -630,8 +630,16 @@
     const backs=["M8 28V8H56V28Z","M8 28V17H56V28Z","M8 28V3H56V28Z","M8 28V8H30V28ZM34 28V8H56V28Z","M8 28L15 5H56L49 28Z","M8 28V14H20V5H44V14H56V28Z","M8 28V12Q8 4 16 4H48Q56 4 56 12V28Z","M8 28V7H22V28ZM25 28V7H39V28ZM42 28V7H56V28Z","M8 28V5H56V28ZM12 23H52V14H12Z","M8 28L17 5H47L56 28Z"];
     const arms=["M8 28V8H56V28Z","M8 28V10H56V28Z M8 10L16 5H60L56 10","M5 28V8H59V28Z M5 8L17 2H63L59 8","M8 28V19H56V28Z","M8 28V3H56V28Z","M8 28V6H31V17H56V28Z","M8 28V13Q8 4 17 4H47Q56 4 56 13V28Z","M8 28V12H56V28ZM5 12V5H59V12Z","M8 28V8H40V28Z","M8 28L16 5H48L56 28Z"];
     if(type==="support"){
-      const shapes=['<path d="M22 4h20l-5 24H27Z"/><path d="M19 4h26v4H19Z"/>','<ellipse cx="32" cy="5" rx="8" ry="3"/><path d="M24 5h16v23H24Z"/><ellipse cx="32" cy="28" rx="8" ry="3"/>','<path d="M22 5h20v23H22Z"/><path d="M19 5h26v4H19Z"/>'];
-      return '<svg viewBox="0 0 64 32" width="64" height="32" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5">'+shapes[i]+'</svg>';
+      const shapes=[
+        '<path d="M22 5h20l-6 23H28Z" fill="currentColor" fill-opacity=".2"/><path d="M19 5h26v4H19Z"/><path d="M29 12l-2 10m8-10l-2 10" stroke-width="1"/>',
+        '<ellipse cx="32" cy="6" rx="8" ry="3" fill="currentColor" fill-opacity=".2"/><path d="M24 6v20c0 3 16 3 16 0V6"/><ellipse cx="32" cy="26" rx="8" ry="3"/>',
+        '<path d="M23 6h18v22H23Z" fill="currentColor" fill-opacity=".2"/><path d="M20 6h24v4H20Z"/><path d="M28 11v14m8-14v14" stroke-width="1"/>'
+      ];
+      return '<svg viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[i]+'</svg>';
+    }
+    if(type==="supportHeight"){
+      const heights=[9,16,23],leg=heights[i];
+      return '<svg viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h48v5H8Z" fill="currentColor" fill-opacity=".16"/><path d="M14 10v'+leg+'m36 -'+leg+'v'+leg+'"/><path d="M10 '+(10+leg)+'h8m28 0h8" stroke-width="1.4"/><path d="M5 10h54" stroke-opacity=".45" stroke-width="1"/></svg>';
     }
     return '<svg viewBox="0 0 64 32" width="64" height="32" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5"><path d="'+(type==="back"?backs:arms)[i]+'"/></svg>';
   }
@@ -644,7 +652,7 @@
       b.className = "option" + (i===selected ? " selected" : "");
       b.disabled = state.photoMode;
       b.setAttribute("aria-pressed", i===selected ? "true" : "false");
-      b.innerHTML = '<span class="option-icon">'+(type==='back'||type==='arm'?moduleIcon(type,i):iconSvg)+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
+      b.innerHTML = '<span class="option-icon">'+(type==='back'||type==='arm'||type==='support'||type==='supportHeight'?moduleIcon(type,i):iconSvg)+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
       b.addEventListener("click", () => { state[type]=i; refresh(); });
       root.appendChild(b);
     });
