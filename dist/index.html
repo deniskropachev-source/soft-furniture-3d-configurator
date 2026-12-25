@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="62">
+  <meta name="app-build-version" content="63">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -693,7 +693,12 @@
     const fabricType=fabricTypes[state.fabricType],fabric=fabrics[state.fabric],issues=compatibilityIssues();
     const card=(label,value,extra="")=>'<div class="result-data-card"><small>'+resultEscape(label)+'</small><strong>'+resultEscape(value)+'</strong>'+(extra?'<p>'+resultEscape(extra)+'</p>':"")+'</div>';
     let html="";
-    if(activeResultSection==="view"){canvas.style.display="";panel.classList.remove("active");return;}
+    if(activeResultSection==="view"){
+      canvas.style.display="block";
+      panel.classList.remove("active");
+      scheduleRender();
+      return;
+    }
     canvas.style.display="none";panel.classList.add("active");
     if(activeResultSection==="dimensions"){
       html='<h2>Габариты изделия</h2><p class="result-lead">Основные размеры текущей конфигурации. Все значения указаны в миллиметрах.</p><svg class="result-dimension-drawing" viewBox="0 0 720 300" role="img" aria-label="Схема дивана с шириной, глубиной и высотой"><g fill="none" stroke="#69c9f3" stroke-width="2"><path d="M125 95 L490 95 L590 145 L225 145 Z M125 95 L125 185 L225 235 L225 145 M225 235 L590 145 L590 205 L225 275 Z M125 185 L225 235"/><path d="M145 70 L510 70 M145 65 L145 78 M510 65 L510 78 M610 145 L610 205 M604 145 L616 145 M604 205 L616 205 M205 250 L105 200 M101 194 L110 204 M205 250 L198 241"/></g><g fill="#dce8f0" font-size="15" font-family="Arial"><text x="310" y="58" text-anchor="middle">Ширина: '+width+' мм</text><text x="628" y="180" transform="rotate(90 628 180)" text-anchor="middle">Высота: '+height+' мм</text><text x="95" y="255">Глубина: '+depth+' мм</text></g></svg><div class="result-panel-grid">'+card("Общая ширина",width+" мм")+card("Общая глубина",depth+" мм")+card("Общая высота",height+" мм")+card("Единица измерения","мм","Габариты текущей конфигурации")+'</div><div class="result-note">Чертёж обзорный. Детальные производственные размеры и допуски будут подключены к инженерной модели Inventor.</div>';
@@ -1378,8 +1383,16 @@
       });
       ["backOptions","armOptions","seatOptions"].forEach(id=>{
         const section=document.getElementById(id)?.closest(".control-block");
-        if(section) section.hidden=index!==1;
+        if(section){
+          section.hidden=index!==1;
+          if(index===1) section.style.display="";
+        }
       });
+      if(index===1){
+        makeOptions("backOptions",backVariants,state.back,"back");
+        makeOptions("armOptions",armVariants,state.arm,"arm");
+        makeOptions("seatOptions",seatVariants,state.seat,"seat");
+      }
       controls.setAttribute("aria-label",index===3?"Навигация по результату":index===2?"Материалы":index===1?"Настройка модулей":"Выбор модели и габаритов");
       document.querySelectorAll(".steps .step").forEach((el,i)=>el.classList.toggle("active",i===index));
       const targets=[
