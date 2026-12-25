@@ -215,7 +215,6 @@
       <div class="step"><span class="step-num">2</span>Модули</div>
       <div class="step"><span class="step-num">3</span>Материалы</div>
       <div class="step"><span class="step-num">4</span>Результат</div>
-      <button class="step photo-step" id="photoStep" type="button"><span class="step-num">5</span>По фотографиям</button>
     </nav>
     <div class="top-actions">
       <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
@@ -775,7 +774,6 @@
     photoBackdrop.setAttribute("aria-hidden","true");
   }
   document.getElementById("openPhoto").addEventListener("click",openPhotoDialog);
-  document.getElementById("photoStep").addEventListener("click",openPhotoDialog);
   document.getElementById("closePhoto").addEventListener("click",closePhotoDialog);
   photoBackdrop.addEventListener("click",event=>{if(event.target===photoBackdrop)closePhotoDialog();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&photoBackdrop.classList.contains("open"))closePhotoDialog();});
