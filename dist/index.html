@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="46">
+  <meta name="app-build-version" content="47">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -934,7 +934,6 @@
     render();
     const cfg=configObject();
     const orderNo="SF-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
-    const image=canvas.toDataURL("image/png");
     const rows=[
       ["Наименование изделия",cfg.product.name],["Категория изделия",cfg.product.category],["Код модели",cfg.product.id],
       ["Ширина",cfg.dimensions.width+" мм"],["Глубина",cfg.dimensions.depth+" мм"],["Высота",cfg.dimensions.height+" мм"],["Единицы измерения","мм"],
@@ -943,37 +942,49 @@
       ["Артикул ткани",fabrics[state.fabric].code||"—"],["Цвет обивки",cfg.upholstery.color],
       ["Источник модели",cfg.source==="photo"?"Импортированная 3D-модель по фотографиям":"Каталог конфигуратора"]
     ];
-    const printWindow=window.open("","_blank","width=900,height=900");
-    if(!printWindow){toastMsg("Разрешите всплывающие окна для печати карточки");return;}
-    printWindow.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Карточка заказа ${orderNo}</title>
-      <style>
-      body{font:14px Arial,sans-serif;color:#202b34;margin:28px}h1{font-size:24px;margin:0 0 6px}
-      .meta{color:#63717d;margin-bottom:20px}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}
-      img{width:100%;border:1px solid #d7dde2;border-radius:8px}table{width:100%;border-collapse:collapse}
-      td{padding:9px 7px;border-bottom:1px solid #e4e8eb;vertical-align:top}td:first-child{color:#63717d;width:40%}
-      .note{margin-top:22px;padding:12px;background:#f2f5f7;border-radius:7px;font-size:12px}
-      .signatures{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:28px;break-inside:avoid}
-      .signature{border-top:1px solid #7d8992;padding-top:10px;min-height:90px}
-      .signature h3{font-size:14px;margin:0 0 18px}
-      .signature p{margin:12px 0;color:#485661;font-size:12px}
-      .signature-line{display:inline-block;min-width:150px;border-bottom:1px solid #64717b;height:18px;vertical-align:bottom}
-      .footer{margin-top:24px;font-size:11px;color:#66727c}
-      @media print{body{margin:14mm}.no-print{display:none}.layout{break-inside:avoid}table{font-size:12px}}
-      </style></head><body>
-      <h1>Карточка конфигурации мебели</h1><div class="meta">Номер: ${orderNo} · Дата: ${new Date().toLocaleString("ru-RU")}</div>
-      <div class="layout"><div><img src="${image}" alt="Изображение конфигурации"></div>
-      <div><table>${rows.map(row=>"<tr><td>"+escapeHtml(row[0])+"</td><td><b>"+escapeHtml(row[1])+"</b></td></tr>").join("")}</table></div></div>
-      <div class="note"><b>Подтверждение заказа.</b> Стороны подтверждают, что характеристики и комплектация изделия приведены в настоящем документе и подлежат согласованию до запуска в производство. Стоимость, сроки изготовления и условия доставки согласуются отдельно.</div>
-      <section class="signatures">
-        <div class="signature"><h3>Заказчик</h3><p>ФИО: <span class="signature-line"></span></p><p>Подпись: <span class="signature-line"></span></p><p>Дата: <span class="signature-line"></span></p></div>
-        <div class="signature"><h3>Представитель производителя</h3><p>ФИО / должность: <span class="signature-line"></span></p><p>Подпись: <span class="signature-line"></span></p><p>Дата: <span class="signature-line"></span></p></div>
-      </section>
-      <div class="footer">Документ сформирован конфигуратором SOFT FURNITURE AI. Перед производством стороны проверяют и утверждают размеры, материалы и комплектность.</div>
-      <button class="no-print" onclick="window.print()">Печать / Сохранить в PDF</button>
-        </body></html>`);
-    printWindow.document.close();printWindow.focus();
-    printWindow.onload=()=>setTimeout(()=>{try{printWindow.focus();printWindow.print();}catch(e){}},350);
-    toastMsg("Документ подготовлен. В окне печати выберите «Сохранить как PDF».");
+    try {
+      const page=document.createElement("canvas");page.width=1240;page.height=1754;
+      const g=page.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,page.width,page.height);
+      function label(t,x,y,size=23,bold=false){g.fillStyle="#202b34";g.font=(bold?"bold ":"")+size+"px Arial";g.fillText(String(t??"—"),x,y);}
+      function wrap(t,x,y,w,size=22){g.font=size+"px Arial";let line="";for(const word of String(t).split(" ")){if(line&&g.measureText(line+" "+word).width>w){label(line,x,y,size);y+=size+7;line=word;}else line+=(line?" ":"")+word;}if(line)label(line,x,y,size);return y+size+7;}
+      label("SOFT FURNITURE AI",64,70,25,true);
+      label("Карточка конфигурации мебели",64,125,40,true);
+      label("Номер: "+orderNo+"   Дата: "+new Date().toLocaleString("ru-RU"),64,165,22);
+      const scale=Math.min(1112/Math.max(1,canvas.width),440/Math.max(1,canvas.height));
+      const iw=canvas.width*scale,ih=canvas.height*scale;
+      g.drawImage(canvas,(1240-iw)/2,190+(440-ih)/2,iw,ih);
+      let y=670;
+      const categories={sofas:"Диваны",chairs:"Кресла",poufs:"Пуфики",ottomans:"Пуфики"};
+      for(const [key,value] of rows){
+        const v=key==="Категория изделия"?(categories[value]||value):value;
+        label(key,64,y,22);g.font="bold 22px Arial";
+        const words=String(v??"—").split(" ");let line="",lines=[];
+        for(const word of words){if(line&&g.measureText(line+" "+word).width>650){lines.push(line);line=word;}else line+=(line?" ":"")+word;}lines.push(line);
+        lines.forEach((l,i)=>label(l,510,y+i*26,22,true));
+        y+=Math.max(36,lines.length*26+10);g.fillStyle="#dce2e6";g.fillRect(64,y-9,1112,1);
+      }
+      y+=24;label("Подтверждение заказа",64,y,26,true);y+=36;
+      y=wrap("Стороны согласовывают характеристики и комплектацию до запуска в производство. Стоимость, сроки изготовления и условия доставки согласуются отдельно.",64,y,1112,22)+25;
+      for(const [x,title] of [[64,"Заказчик"],[650,"Представитель производителя"]]){
+        label(title,x,y,25,true);
+        ["ФИО / должность","Подпись","Дата"].forEach((t,i)=>{const yy=y+48+i*52;label(t,x,yy,22);g.fillStyle="#64717b";g.fillRect(x+205,yy+3,305,1);});
+      }
+      const jpeg=Uint8Array.from(atob(page.toDataURL("image/jpeg",.94).split(",")[1]),c=>c.charCodeAt(0));
+      const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
+      const add=v=>{const b=typeof v==="string"?enc.encode(v):v;parts.push(b);length+=b.length;};
+      const obj=(n,body)=>{offsets[n]=length;add(n+" 0 obj\n");add(body);add("\nendobj\n");};
+      add("%PDF-1.4\n");
+      obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+      obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+      obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+      offsets[4]=length;add("4 0 obj\n<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");add(jpeg);add("\nendstream\nendobj\n");
+      const content="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
+      obj(5,"<< /Length "+enc.encode(content).length+" >>\nstream\n"+content+"endstream");
+      const xref=length;add("xref\n0 6\n0000000000 65535 f \n");for(let i=1;i<=5;i++)add(String(offsets[i]).padStart(10,"0")+" 00000 n \n");add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+      const url=URL.createObjectURL(new Blob(parts,{type:"application/pdf"}));
+      downloadDataUrl(url,"order-"+orderNo+".pdf");setTimeout(()=>URL.revokeObjectURL(url),60000);
+      toastMsg("Карточка заказа PDF сохранена");
+    } catch(e){console.error(e);toastMsg("Не удалось сформировать PDF");}
   }
   function configObject() {
     return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),unit:"mm"},
