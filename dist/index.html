@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="60">
+  <meta name="app-build-version" content="61">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1042,58 +1042,151 @@
   function makeOrderCard() {
     render();
     const cfg=configObject();
-    const orderNo="SF-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
-    const rows=[
-      ["Наименование изделия",cfg.product.name],["Категория изделия",cfg.product.category],["Код модели",cfg.product.id],
-      ["Ширина",cfg.dimensions.width+" мм"],["Глубина",cfg.dimensions.depth+" мм"],["Высота",cfg.dimensions.height+" мм"],["Единицы измерения","мм"],
-      ["Спинка",cfg.modules.back],["Боковины",cfg.modules.arms],["Сиденье",cfg.modules.seat],
-      ["Тип обивочного материала",cfg.upholstery.material],["Наименование ткани",cfg.upholstery.name],
-      ["Артикул ткани",fabrics[state.fabric].code||"—"],["Цвет обивки",cfg.upholstery.color],
-      ["Источник модели",cfg.source==="photo"?"Импортированная 3D-модель по фотографиям":"Каталог конфигуратора"]
-    ];
+    const now=new Date();
+    const orderNo="SF-"+now.toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+    const issues=compatibilityIssues();
+    const categoryNames={sofas:"Диваны",chairs:"Кресла",poufs:"Пуфики",ottomans:"Пуфики"};
+    const productName=cfg.product.name;
+    const typeName=fabricTypes[state.fabricType].name;
+    const fabric=fabrics[state.fabric];
+    const pageW=1240,pageH=1754;
+    const pages=[];
+    function makePage(title,subtitle,pageNo){
+      const c=document.createElement("canvas");c.width=pageW;c.height=pageH;
+      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,pageW,pageH);
+      g.fillStyle="#132b3b";g.fillRect(0,0,pageW,14);
+      g.fillStyle="#1d3444";g.font="bold 25px Arial";g.fillText("SOFT FURNITURE AI",64,70);
+      g.fillStyle="#172b3a";g.font="bold 40px Arial";g.fillText(title,64,130);
+      g.fillStyle="#5d6b75";g.font="21px Arial";g.fillText(subtitle,64,172);
+      g.fillStyle="#5d6b75";g.font="18px Arial";g.fillText("Заказ "+orderNo+"   ·   "+now.toLocaleString("ru-RU"),64,211);
+      g.strokeStyle="#dce3e8";g.lineWidth=2;g.beginPath();g.moveTo(64,238);g.lineTo(1176,238);g.stroke();
+      g.fillStyle="#71808a";g.font="17px Arial";g.fillText("SOFT FURNITURE AI  |  Карточка заказа  |  "+pageNo+"/2",64,1705);
+      return {canvas:c,g};
+    }
+    function text(g,value,x,y,size=22,bold=false,color="#202b34"){
+      g.fillStyle=color;g.font=(bold?"bold ":"")+size+"px Arial";g.fillText(String(value??"—"),x,y);
+    }
+    function wrapped(g,value,x,y,maxWidth,size=21,color="#263640"){
+      g.font=size+"px Arial";g.fillStyle=color;
+      const words=String(value??"—").split(/\s+/);let line="";
+      for(const word of words){
+        const next=line?line+" "+word:word;
+        if(line&&g.measureText(next).width>maxWidth){g.fillText(line,x,y);y+=size+9;line=word;}
+        else line=next;
+      }
+      if(line)g.fillText(line,x,y);
+      return y+size+10;
+    }
+    function section(g,title,y){
+      text(g,title,64,y,25,true,"#153b55");
+      g.fillStyle="#dce3e8";g.fillRect(64,y+13,1112,2);
+      return y+43;
+    }
+    function row(g,label,value,y){
+      text(g,label,78,y,20,false,"#63717b");
+      const valueText=String(value??"—");
+      g.font="bold 21px Arial";g.fillStyle="#202b34";
+      const words=valueText.split(/\s+/);let line="",lines=[];
+      for(const word of words){const next=line?line+" "+word:word;if(line&&g.measureText(next).width>620){lines.push(line);line=word;}else line=next;}
+      if(line)lines.push(line);
+      lines.forEach((v,i)=>g.fillText(v,520,y+i*27));
+      const height=Math.max(42,lines.length*27+13);
+      g.fillStyle="#edf0f2";g.fillRect(78,y+12,1098,1);
+      return y+height;
+    }
     try {
-      const page=document.createElement("canvas");page.width=1240;page.height=1754;
-      const g=page.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,page.width,page.height);
-      function label(t,x,y,size=23,bold=false){g.fillStyle="#202b34";g.font=(bold?"bold ":"")+size+"px Arial";g.fillText(String(t??"—"),x,y);}
-      function wrap(t,x,y,w,size=22){g.font=size+"px Arial";let line="";for(const word of String(t).split(" ")){if(line&&g.measureText(line+" "+word).width>w){label(line,x,y,size);y+=size+7;line=word;}else line+=(line?" ":"")+word;}if(line)label(line,x,y,size);return y+size+7;}
-      label("SOFT FURNITURE AI",64,70,25,true);
-      label("Карточка конфигурации мебели",64,125,40,true);
-      label("Номер: "+orderNo+"   Дата: "+new Date().toLocaleString("ru-RU"),64,165,22);
-      const scale=Math.min(1112/Math.max(1,canvas.width),440/Math.max(1,canvas.height));
+      const first=makePage("Карточка заказа мебели","Общий вид изделия, габариты и комплектация",1);
+      const g1=first.g;
+      const scale=Math.min(1090/Math.max(1,canvas.width),540/Math.max(1,canvas.height));
       const iw=canvas.width*scale,ih=canvas.height*scale;
-      g.drawImage(canvas,(1240-iw)/2,190+(440-ih)/2,iw,ih);
-      let y=670;
-      const categories={sofas:"Диваны",chairs:"Кресла",poufs:"Пуфики",ottomans:"Пуфики"};
-      for(const [key,value] of rows){
-        const v=key==="Категория изделия"?(categories[value]||value):value;
-        label(key,64,y,22);g.font="bold 22px Arial";
-        const words=String(v??"—").split(" ");let line="",lines=[];
-        for(const word of words){if(line&&g.measureText(line+" "+word).width>650){lines.push(line);line=word;}else line+=(line?" ":"")+word;}lines.push(line);
-        lines.forEach((l,i)=>label(l,510,y+i*26,22,true));
-        y+=Math.max(36,lines.length*26+10);g.fillStyle="#dce2e6";g.fillRect(64,y-9,1112,1);
+      g1.fillStyle="#f1f5f7";g1.fillRect(64,260,1112,555);
+      if(canvas.width&&canvas.height)g1.drawImage(canvas,(pageW-iw)/2,267+(540-ih)/2,iw,ih);
+      let y=section(g1,"1. ОБЩИЙ ВИД",855);
+      y=row(g1,"Наименование изделия",productName,y);
+      y=row(g1,"Категория",categoryNames[cfg.product.category]||cfg.product.category,y);
+      y=row(g1,"Код модели",cfg.product.id,y);
+      y=row(g1,"Источник модели",cfg.source==="photo"?"Импортированная 3D-модель по фотографиям":"Каталог конфигуратора",y);
+      y=section(g1,"2. РАЗМЕРЫ",y+20);
+      y=row(g1,"Ширина",cfg.dimensions.width+" мм",y);
+      y=row(g1,"Глубина",cfg.dimensions.depth+" мм",y);
+      y=row(g1,"Высота",cfg.dimensions.height+" мм",y);
+      y=row(g1,"Единицы измерения","мм",y);
+      y=section(g1,"3. КОМПЛЕКТАЦИЯ",y+20);
+      y=row(g1,"Спинка",cfg.modules.back,y);
+      y=row(g1,"Боковины",cfg.modules.arms,y);
+      y=row(g1,"Сиденье",cfg.modules.seat,y);
+      pages.push(first.canvas);
+
+      const second=makePage("Материалы и контроль","Обивка, результаты проверки и состав передаваемых документов",2);
+      const g2=second.g;
+      let y2=section(g2,"4. МАТЕРИАЛЫ",275);
+      g2.fillStyle=fabric.color||"#b5b5b5";g2.fillRect(78,y2-12,92,72);
+      g2.strokeStyle="#cbd3d9";g2.strokeRect(78,y2-12,92,72);
+      text(g2,"Тип ткани",205,y2+8,20,false,"#63717b");
+      text(g2,typeName,520,y2+8,22,true);
+      y2+=88;
+      y2=row(g2,"Наименование ткани",cfg.upholstery.name,y2);
+      y2=row(g2,"Артикул ткани",fabric.code||"Не указан",y2);
+      y2=row(g2,"Цвет обивки",cfg.upholstery.color,y2);
+      y2=section(g2,"5. ПРОВЕРКА КОНФИГУРАЦИИ",y2+30);
+      const checkRows=[
+        ["Габариты","Параметры ширины, глубины и высоты сохранены"],
+        ["Совместимость модулей",issues.length?"Обнаружены замечания":"Текущие правила совместимости пройдены"],
+        ["Материалы","Тип ткани и оттенок выбраны"],
+        ["Инженерная проверка Inventor","Не подключена к клиентскому конфигуратору"]
+      ];
+      for(let i=0;i<checkRows.length;i++){
+        const ok=i!==3&&!(i===1&&issues.length);
+        text(g2,ok?"✓":"!",82,y2+3,23,true,ok?"#16845b":"#b77a19");
+        text(g2,checkRows[i][0],125,y2,21,true);
+        y2=wrapped(g2,checkRows[i][1],125,y2+29,1000,18,"#63717b")+12;
       }
-      y+=24;label("Подтверждение заказа",64,y,26,true);y+=36;
-      y=wrap("Стороны согласовывают характеристики и комплектацию до запуска в производство. Стоимость, сроки изготовления и условия доставки согласуются отдельно.",64,y,1112,22)+25;
-      for(const [x,title] of [[64,"Заказчик"],[650,"Представитель производителя"]]){
-        label(title,x,y,25,true);
-        ["ФИО / должность","Подпись","Дата"].forEach((t,i)=>{const yy=y+48+i*52;label(t,x,yy,22);g.fillStyle="#64717b";g.fillRect(x+205,yy+3,305,1);});
+      if(issues.length){
+        y2+=4;y2=wrapped(g2,"Замечания: "+issues.join(" "),80,y2,1080,18,"#9a6517")+8;
       }
-      const jpeg=Uint8Array.from(atob(page.toDataURL("image/jpeg",.94).split(",")[1]),c=>c.charCodeAt(0));
+      y2=section(g2,"6. ДОКУМЕНТЫ И ПЕРЕДАЧА ЗАКАЗА",y2+22);
+      y2=row(g2,"Карточка заказа","Настоящий PDF-документ",y2);
+      y2=row(g2,"Изображение изделия","JPG — доступно отдельным экспортом из конфигуратора",y2);
+      y2=row(g2,"3D-модель","OBJ — доступно отдельным экспортом из конфигуратора",y2);
+      y2=row(g2,"Конфигурация","Ссылка на текущие параметры доступна в конфигураторе",y2);
+      y2+=24;
+      y2=wrapped(g2,"Важно: карточка фиксирует выбранную конфигурацию. Перед запуском в производство требуется инженерная проверка геометрии, соединений, креплений и технологических допусков. Стоимость, сроки и доставка согласуются отдельно.",80,y2,1080,19,"#485762")+30;
+      text(g2,"Подтверждение заказа",80,y2,26,true,"#153b55");y2+=52;
+      for(const [x,title] of [[80,"Заказчик"],[650,"Представитель производителя"]]){
+        text(g2,title,x,y2,22,true);
+        ["ФИО / должность","Подпись","Дата"].forEach((label,i)=>{
+          const yy=y2+48+i*54;text(g2,label,x,yy,18,false,"#63717b");
+          g2.strokeStyle="#89959d";g2.lineWidth=1;g2.beginPath();g2.moveTo(x+190,yy+3);g2.lineTo(x+500,yy+3);g2.stroke();
+        });
+      }
+      pages.push(second.canvas);
+
       const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
       const add=v=>{const b=typeof v==="string"?enc.encode(v):v;parts.push(b);length+=b.length;};
       const obj=(n,body)=>{offsets[n]=length;add(n+" 0 obj\n");add(body);add("\nendobj\n");};
+      const jpegBytes=pages.map(p=>Uint8Array.from(atob(p.toDataURL("image/jpeg",.94).split(",")[1]),c=>c.charCodeAt(0)));
       add("%PDF-1.4\n");
       obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
-      obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-      obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
-      offsets[4]=length;add("4 0 obj\n<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");add(jpeg);add("\nendstream\nendobj\n");
-      const content="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
-      obj(5,"<< /Length "+enc.encode(content).length+" >>\nstream\n"+content+"endstream");
-      const xref=length;add("xref\n0 6\n0000000000 65535 f \n");for(let i=1;i<=5;i++)add(String(offsets[i]).padStart(10,"0")+" 00000 n \n");add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+      obj(2,"<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>");
+      const pageSpecs=[
+        {page:3,image:4,content:5,bytes:jpegBytes[0]},
+        {page:6,image:7,content:8,bytes:jpegBytes[1]}
+      ];
+      for(const p of pageSpecs){
+        obj(p.page,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+p.image+" 0 R >> >> /Contents "+p.content+" 0 R >>");
+        offsets[p.image]=length;
+        add(p.image+" 0 obj\n<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.bytes.length+" >>\nstream\n");
+        add(p.bytes);add("\nendstream\nendobj\n");
+        const content="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
+        obj(p.content,"<< /Length "+enc.encode(content).length+" >>\nstream\n"+content+"endstream");
+      }
+      const xref=length;add("xref\n0 9\n0000000000 65535 f \n");
+      for(let i=1;i<=8;i++)add(String(offsets[i]).padStart(10,"0")+" 00000 n \n");
+      add("trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
       const url=URL.createObjectURL(new Blob(parts,{type:"application/pdf"}));
       downloadDataUrl(url,"order-"+orderNo+".pdf");setTimeout(()=>URL.revokeObjectURL(url),60000);
-      toastMsg("Карточка заказа PDF сохранена");
-    } catch(e){console.error(e);toastMsg("Не удалось сформировать PDF");}
+      toastMsg("Карточка заказа PDF (2 страницы) сохранена");
+    }catch(e){console.error(e);toastMsg("Не удалось сформировать PDF");}
   }
   function configObject() {
     return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),unit:"mm"},
