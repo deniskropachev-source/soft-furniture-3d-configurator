@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="81">
+  <meta name="app-build-version" content="82">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1450,7 +1450,7 @@
     toastMsg("Экспортированы OBJ, MTL и текстура ткани PNG");
   }
   function reset() {
-    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.fabricType=0;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.support=0;state.supportHeight=1;state.fabricType=0;state.fabric=0;state.yaw=-.74;state.pitch=.69;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
@@ -1464,15 +1464,21 @@
     if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;
     const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);
     if(modelIndex>=0)state.model=modelIndex;
+    const isSofa=state.category==="sofas";
+    const minWidth=isSofa?1600:500,maxWidth=isSofa?2600:1200;
+    const minDepth=isSofa?800:500,maxDepth=isSofa?1100:1200;
     const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
-    if(width>=1600&&width<=2600&&width%100===0)state.width=width;
-    if(depth>=800&&depth<=1100&&depth%100===0)state.depth=depth;
+    if(width>=minWidth&&width<=maxWidth&&width%100===0)state.width=width;
+    if(depth>=minDepth&&depth<=maxDepth&&depth%100===0)state.depth=depth;
     const height=Number(saved.dimensions.height);
     if(height>=700&&height<=1100&&height%100===0)state.height=height;
     const b=backVariants.findIndex(x=>x.name===saved.modules?.back);
     const a=armVariants.findIndex(x=>x.name===saved.modules?.arms);
     const se=seatVariants.findIndex(x=>x.name===saved.modules?.seat);
+    const sp=supportVariants.findIndex(x=>x.name===saved.modules?.supports);
+    const sh=supportHeights.findIndex(x=>x.name===saved.modules?.supportHeight);
     if(b>=0)state.back=b;if(a>=0)state.arm=a;if(se>=0)state.seat=se;
+    if(sp>=0)state.support=sp;if(sh>=0)state.supportHeight=sh;
     const typeIndex=fabricTypes.findIndex(x=>x.id===saved.upholstery?.materialId);
     if(typeIndex>=0){state.fabricType=typeIndex;fabrics=fabricsByType[typeIndex];}
     const f=fabrics.findIndex(x=>x.name===saved.upholstery?.name);
@@ -1511,15 +1517,25 @@
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
       if(!saved||saved.schemaVersion!==1||!saved.dimensions) return;
       const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
-      if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);if(modelIndex>=0)state.model=modelIndex;
-      if(width>=1600&&width<=2600&&width%100===0) state.width=width;
-      if(depth>=800&&depth<=1100&&depth%100===0) state.depth=depth;
+      if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;
+      const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);if(modelIndex>=0)state.model=modelIndex;
+      const isSofa=state.category==="sofas";
+      const minWidth=isSofa?1600:500,maxWidth=isSofa?2600:1200;
+      const minDepth=isSofa?800:500,maxDepth=isSofa?1100:1200;
+      if(width>=minWidth&&width<=maxWidth&&width%100===0)state.width=width;
+      if(depth>=minDepth&&depth<=maxDepth&&depth%100===0)state.depth=depth;
       const height=Number(saved.selectedHeight??saved.dimensions.height);if(height>=700&&height<=1100&&height%100===0)state.height=height;
-      const b=backVariants.findIndex(x=>x.name===saved.modules.back);
-      const a=armVariants.findIndex(x=>x.name===saved.modules.arms);
-      const se=seatVariants.findIndex(x=>x.name===saved.modules.seat);
-      const f=fabrics.findIndex(x=>x.name===saved.upholstery.name);
-      if(b>=0)state.back=b;if(a>=0)state.arm=a;if(se>=0)state.seat=se;if(f>=0)state.fabric=f;
+      const b=backVariants.findIndex(x=>x.name===saved.modules?.back);
+      const a=armVariants.findIndex(x=>x.name===saved.modules?.arms);
+      const se=seatVariants.findIndex(x=>x.name===saved.modules?.seat);
+      const sp=supportVariants.findIndex(x=>x.name===saved.modules?.supports);
+      const sh=supportHeights.findIndex(x=>x.name===saved.modules?.supportHeight);
+      if(b>=0)state.back=b;if(a>=0)state.arm=a;if(se>=0)state.seat=se;
+      if(sp>=0)state.support=sp;if(sh>=0)state.supportHeight=sh;
+      const typeIndex=fabricTypes.findIndex(x=>x.id===saved.upholstery?.materialId);
+      if(typeIndex>=0){state.fabricType=typeIndex;fabrics=fabricsByType[typeIndex];}
+      const f=fabrics.findIndex(x=>x.name===saved.upholstery?.name);
+      if(f>=0)state.fabric=f;
     } catch(_) {}
     document.getElementById("widthRange").value=state.width;
     document.getElementById("depthRange").value=state.depth;
