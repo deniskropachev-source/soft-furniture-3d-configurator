@@ -584,6 +584,21 @@
     ];
     meshes.push({name,v,faces:[[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]],color,topColor:topColor||color});
   }
+  function addRoundPrism(meshes,name,cx,cy,z,w,d,h,color,topColor,sides=16) {
+    const v=[];
+    for(let level=0;level<2;level++){
+      const zz=z+level*h;
+      for(let i=0;i<sides;i++){
+        const a=2*Math.PI*i/sides;
+        v.push([cx+Math.cos(a)*w/2,cy+Math.sin(a)*d/2,zz]);
+      }
+    }
+    const faces=[];
+    faces.push(Array.from({length:sides},(_,i)=>i).reverse());
+    faces.push(Array.from({length:sides},(_,i)=>sides+i));
+    for(let i=0;i<sides;i++){const j=(i+1)%sides;faces.push([i,j,sides+j,sides+i]);}
+    meshes.push({name,v,faces,color,topColor:topColor||color});
+  }
   function buildMeshes() {
     if (state.photoMode && state.photoMeshes) return state.photoMeshes;
     const meshes=[], W=state.width, D=state.depth, arm=armVariants[state.arm], back=backVariants[state.back], seat=seatVariants[state.seat];
@@ -591,21 +606,49 @@
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
     if(state.category==="poufs"){
-      const topH=state.model===2?145:170;
-      addBox(meshes,"Основание пуфика",0,0,0,W-35,D-35,base,"#40515b",fabric.color,0);
-      addBox(meshes,"Мягкая верхняя подушка",0,0,base,W,D,topH,fabric.color,fabric.light,0);
-      if(state.model===3)addBox(meshes,"Декоративный кант",0,0,base+topH-12,W*.92,D*.92,20,fabric.light,fabric.light,0);
-      if(state.model===4)addBox(meshes,"Основание-короб",0,0,65,W-70,D-70,90,"#33434c",fabric.color,0);
+      const topH=state.model===2?135:state.model===3?185:170;
+      if(state.model===3){
+        addRoundPrism(meshes,"Круглое основание пуфика",0,0,0,W-45,D-45,base,"#40515b",fabric.color);
+        addRoundPrism(meshes,"Круглая мягкая подушка",0,0,base,W,D,topH,fabric.color,fabric.light);
+        addRoundPrism(meshes,"Декоративный верхний кант",0,0,base+topH-10,W*.91,D*.91,18,fabric.light,fabric.light);
+      } else {
+        addBox(meshes,"Основание пуфика",0,0,0,W-35,D-35,base,state.model===4?"#33434c":"#40515b",fabric.color,0);
+        addBox(meshes,state.model===2?"Удлинённая подушка":"Мягкая верхняя подушка",0,0,base,W,D,topH,fabric.color,fabric.light,0);
+        if(state.model===1){
+          addBox(meshes,"Верхняя мягкая секция",0,0,base+topH-12,W*.82,D*.82,24,fabric.light,fabric.color,0);
+        }
+        if(state.model===4){
+          addBox(meshes,"Крышка сундука",0,0,base+topH-18,W+8,D+8,28,fabric.light,fabric.color,0);
+          addBox(meshes,"Передняя ручка",0,D/2+4,base+topH/2,Math.min(150,W*.3),14,24,"#89949a","#b4bec3",0);
+        }
+        if(state.model===0){
+          addBox(meshes,"Декоративная нижняя платформа",0,0,22,W-10,D-10,28,"#293842","#52636d",0);
+        }
+      }
       return meshes;
     }
     if(state.category==="chairs"){
       const cw=W-2*arm.width;
+      const seatDepth=state.model===4?D-90:D-145;
+      const seatForward=state.model===4?frontY-((D-90)/2)-85:frontY-((D-140)/2)-70;
       addBox(meshes,"Основание кресла",0,0,150,W-30,D-35,145,"#465761",fabric.light,0);
-      addBox(meshes,"Подушка сиденья",0,frontY-((D-140)/2)-70,seatZ+135,cw,D-145,90,fabric.color,fabric.light,0);
-      addBox(meshes,"Спинка кресла",0,rearY+155,base+cushionH,cw,170,back.height+65,fabric.color,fabric.light,back.tilt);
+      addBox(meshes,state.model===4?"Удлинённая подушка лаунж":"Подушка сиденья",0,seatForward,seatZ+135,cw,seatDepth,90,fabric.color,fabric.light,0);
+      addBox(meshes,state.model===2?"Низкая спинка кресла":"Спинка кресла",0,rearY+155,base+cushionH,cw,state.model===4?195:170,back.height+65,fabric.color,fabric.light,back.tilt);
       addBox(meshes,"Левый подлокотник",-W/2+arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
       addBox(meshes,"Правый подлокотник",W/2-arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
-      [[-W/2+95,frontY-90],[W/2-95,frontY-90],[-W/2+95,rearY+90],[W/2-95,rearY+90]].forEach((p,i)=>addBox(meshes,"Ножка кресла "+(i+1),p[0],p[1],0,55,55,105,"#26333b","#46545d",0));
+      if(state.model===3){
+        addBox(meshes,"Левое боковое крыло спинки",-W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
+        addBox(meshes,"Правое боковое крыло спинки",W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
+      }
+      const legH=state.model===2?145:state.model===4?65:105;
+      const legColor=state.model===2?"#806448":"#26333b";
+      [[-W/2+95,frontY-90],[W/2-95,frontY-90],[-W/2+95,rearY+90],[W/2-95,rearY+90]].forEach((p,i)=>addBox(meshes,"Ножка кресла "+(i+1),p[0],p[1],0,state.model===2?42:55,state.model===2?42:55,legH,legColor,"#697982",0));
+      if(state.model===4){
+        addBox(meshes,"Выдвижная опора для ног",0,frontY+20,75,cw*.72,95,48,"#33434c",fabric.light,0);
+      }
+      if(state.model===1){
+        addBox(meshes,"Широкая верхняя подушка",0,rearY+185,base+cushionH+back.height+10,cw*.88,150,55,fabric.light,fabric.color,0);
+      }
       return meshes;
     }
     addBox(meshes,"Каркас сиденья",0,0,150,W-35,D-50,150,"#4c5961","#76858d",0);
@@ -634,9 +677,22 @@
     } else {
       addBox(meshes,"Спинка",0,backCenterY,backBottom,innerW,backDepth,back.height,fabric.color,fabric.light,back.tilt);
     }
-    const legColor="#26333b";
+    if(state.model===1){
+      addBox(meshes,"Верхняя декоративная полоса спинки",0,backCenterY,backBottom+back.height-24,innerW*.92,backDepth*.72,24,fabric.light,fabric.color,0);
+    }
+    if(state.model===2){
+      addBox(meshes,"Тонкая передняя царга",0,frontY-8,110,W-90,28,55,"#33434c","#596b75",0);
+    }
+    if(state.model===3){
+      addBox(meshes,"Верхний валик спинки",0,backCenterY,backBottom+back.height+8,innerW,backDepth*.8,48,fabric.light,fabric.color,0);
+    }
+    if(state.model===4){
+      addBox(meshes,"Декоративная наклонная панель спинки",0,backCenterY-28,backBottom+back.height*.52,innerW*.9,42,back.height*.78,fabric.light,fabric.color,-18);
+    }
+    const legColor=state.model===2?"#806448":"#26333b";
+    const legH=state.model===2?135:state.model===4?115:90;
     [[-W/2+110,frontY-100], [W/2-110,frontY-100],[-W/2+110,rearY+100],[W/2-110,rearY+100]].forEach((p,i)=>{
-      addBox(meshes,"Опора "+(i+1),p[0],p[1],0,58,58,90,legColor,"#46545d",0);
+      addBox(meshes,"Опора "+(i+1),p[0],p[1],0,state.model===2?42:58,state.model===2?42:58,legH,legColor,"#697982",0);
     });
     return meshes;
   }
