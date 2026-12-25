@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="79">
+  <meta name="app-build-version" content="80">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -400,11 +400,11 @@
         </section>
 
         <section class="control-block">
-          <div class="section-head"><h2>Спинка</h2><small>10 вариантов</small></div>
+          <div class="section-head"><h2>Спинка</h2><small>3 варианта</small></div>
           <div class="options" id="backOptions"></div>
         </section>
         <section class="control-block">
-          <div class="section-head"><h2>Боковины</h2><small>10 вариантов</small></div>
+          <div class="section-head"><h2>Боковины</h2><small>3 варианта</small></div>
           <div class="options" id="armOptions"></div>
         </section>
         <section class="control-block">
@@ -555,26 +555,12 @@
   const backVariants = [
     {name:"Прямая", sub:"ровная линия", height:410, tilt:0},
     {name:"Низкая", sub:"лаконичный профиль", height:315, tilt:0},
-    {name:"Высокая", sub:"выраженная опора", height:480, tilt:0},
-    {name:"Подушки", sub:"раздельные секции", height:390, tilt:0, split:true},
-    {name:"Наклонная", sub:"мягкий наклон", height:405, tilt:70},
-    {name:"Ступенчатая",sub:"двухуровневый профиль",height:450,tilt:0,profile:"step"},
-    {name:"Валик",sub:"округлый верх",height:410,tilt:0,profile:"roll"},
-    {name:"Секционная",sub:"три вертикальные секции",height:430,tilt:0,profile:"sections"},
-    {name:"Поясничная",sub:"дополнительная опора",height:440,tilt:0,profile:"lumbar"},
-    {name:"Трапеция",sub:"сужение кверху",height:460,tilt:0,profile:"taper"}
+    {name:"Высокая", sub:"выраженная опора", height:480, tilt:0}
   ];
   const armVariants = [
     {name:"Классика", sub:"средняя ширина", width:150, height:500},
     {name:"Тонкая", sub:"компактная", width:95, height:480},
-    {name:"Широкая", sub:"мягкая опора", width:220, height:490},
-    {name:"Низкая", sub:"открытый силуэт", width:155, height:390},
-    {name:"Высокая", sub:"выразительный профиль", width:145, height:555},
-    {name:"Ступень",sub:"понижение спереди",width:155,height:510,profile:"step"},
-    {name:"Валик",sub:"округлый верх",width:180,height:500,profile:"roll"},
-    {name:"Накладка",sub:"мягкая верхняя секция",width:190,height:510,profile:"cap"},
-    {name:"Укороченная",sub:"открытый передний край",width:145,height:480,profile:"short"},
-    {name:"Трапеция",sub:"сужение кверху",width:200,height:520,profile:"taper"}
+    {name:"Широкая", sub:"мягкая опора", width:220, height:490}
   ];
   const seatVariants = [
     {name:"Одна подушка", sub:"цельный модуль", count:1, style:"plain"},
@@ -766,6 +752,9 @@
     panel.innerHTML=html;
   }
   function refresh() {
+    // Keep saved/catalog selections within the three available back and side designs.
+    state.back=Math.max(0,Math.min(2,Number(state.back)||0));
+    state.arm=Math.max(0,Math.min(2,Number(state.arm)||0));
     const shownWidth=state.photoMode?state.photoDims.width:state.width;
     const shownDepth=state.photoMode?state.photoDims.depth:state.depth;
     const shownHeight=state.photoMode?state.photoDims.height:productHeight();
