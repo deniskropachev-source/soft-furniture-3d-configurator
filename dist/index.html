@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="73">
+  <meta name="app-build-version" content="74">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -389,6 +389,10 @@
           <div class="section-head"><h2>Сиденье</h2><small>5 вариантов</small></div>
           <div class="options" id="seatOptions"></div>
         </section>
+        <section class="control-block" id="supportBlock">
+          <div class="section-head"><h2>Опоры</h2><small>3 вида</small></div>
+          <div class="options" id="supportOptions"></div>
+        </section>
         <section class="control-block" id="materialsSection">
           <div class="section-head"><h2>Материалы</h2><small>Обивочные ткани</small></div>
           <div class="material-subhead"><span>Тип ткани</span><span id="fabricTypeHint">Выберите материал</span></div>
@@ -428,6 +432,7 @@
           <div class="summary-item"><span>Спинка</span><strong id="sumBack">Прямая</strong></div>
           <div class="summary-item"><span>Боковины</span><strong id="sumArm">Классика</strong></div>
           <div class="summary-item"><span>Сиденье</span><strong id="sumSeat">Две подушки</strong></div>
+          <div class="summary-item"><span>Опоры</span><strong id="sumSupport">Деревянные конические</strong></div>
           <div class="summary-item"><span>Обивка</span><strong id="sumFabric">Туман</strong></div>
         </div>
         <div class="compat-notice" id="compatNotice" role="status" aria-live="polite"></div>
@@ -553,6 +558,11 @@
     {name:"Стёжка", sub:"декоративные швы", count:2, style:"stitched"},
     {name:"Низкий профиль", sub:"ровная посадка", count:2, style:"low"}
   ];
+  const supportVariants = [
+    {name:"Деревянные конические",sub:"тёплый натуральный оттенок",style:"wood",color:"#806448",top:"#a98a65"},
+    {name:"Металлические круглые",sub:"тонкие цилиндрические опоры",style:"round",color:"#596a75",top:"#aeb9bf"},
+    {name:"Металлические квадратные",sub:"строгий современный профиль",style:"square",color:"#303d46",top:"#7f8d95"}
+  ];
   const fabricTypes = [
     {id:"rogozhka",name:"Рогожка",sub:"15 оттенков · фото ткани"},
     {id:"velour",name:"Велюр",sub:"15 оттенков · фото ткани"},
@@ -578,7 +588,7 @@
   ];
   const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
   let fabrics = fabricsByType[0];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,fabricType:0,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,fabricType:0,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -593,6 +603,10 @@
   function moduleIcon(type,i){
     const backs=["M8 28V8H56V28Z","M8 28V17H56V28Z","M8 28V3H56V28Z","M8 28V8H30V28ZM34 28V8H56V28Z","M8 28L15 5H56L49 28Z","M8 28V14H20V5H44V14H56V28Z","M8 28V12Q8 4 16 4H48Q56 4 56 12V28Z","M8 28V7H22V28ZM25 28V7H39V28ZM42 28V7H56V28Z","M8 28V5H56V28ZM12 23H52V14H12Z","M8 28L17 5H47L56 28Z"];
     const arms=["M8 28V8H56V28Z","M8 28V10H56V28Z M8 10L16 5H60L56 10","M5 28V8H59V28Z M5 8L17 2H63L59 8","M8 28V19H56V28Z","M8 28V3H56V28Z","M8 28V6H31V17H56V28Z","M8 28V13Q8 4 17 4H47Q56 4 56 13V28Z","M8 28V12H56V28ZM5 12V5H59V12Z","M8 28V8H40V28Z","M8 28L16 5H48L56 28Z"];
+    if(type==="support"){
+      const shapes=['<path d="M22 4h20l-5 24H27Z"/><path d="M19 4h26v4H19Z"/>','<ellipse cx="32" cy="5" rx="8" ry="3"/><path d="M24 5h16v23H24Z"/><ellipse cx="32" cy="28" rx="8" ry="3"/>','<path d="M22 5h20v23H22Z"/><path d="M19 5h26v4H19Z"/>'];
+      return '<svg viewBox="0 0 64 32" width="64" height="32" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5">'+shapes[i]+'</svg>';
+    }
     return '<svg viewBox="0 0 64 32" width="64" height="32" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5"><path d="'+(type==="back"?backs:arms)[i]+'"/></svg>';
   }
   function makeOptions(containerId, list, selected, type) {
@@ -706,7 +720,7 @@
     if(activeResultSection==="dimensions"){
       html='<h2>Габариты изделия</h2><p class="result-lead">Основные размеры текущей конфигурации. Все значения указаны в миллиметрах.</p><svg class="result-dimension-drawing" viewBox="0 0 720 300" role="img" aria-label="Схема дивана с шириной, глубиной и высотой"><g fill="none" stroke="#69c9f3" stroke-width="2"><path d="M125 95 L490 95 L590 145 L225 145 Z M125 95 L125 185 L225 235 L225 145 M225 235 L590 145 L590 205 L225 275 Z M125 185 L225 235"/><path d="M145 70 L510 70 M145 65 L145 78 M510 65 L510 78 M610 145 L610 205 M604 145 L616 145 M604 205 L616 205 M205 250 L105 200 M101 194 L110 204 M205 250 L198 241"/></g><g fill="#dce8f0" font-size="15" font-family="Arial"><text x="310" y="58" text-anchor="middle">Ширина: '+width+' мм</text><text x="628" y="180" transform="rotate(90 628 180)" text-anchor="middle">Высота: '+height+' мм</text><text x="95" y="255">Глубина: '+depth+' мм</text></g></svg><div class="result-panel-grid">'+card("Общая ширина",width+" мм")+card("Общая глубина",depth+" мм")+card("Общая высота",height+" мм")+card("Глубина посадки",seatingDimensions().depth===null?"Не определено":seatingDimensions().depth+" мм")+card("Ширина посадки",seatingDimensions().width===null?"Не определено":seatingDimensions().width+" мм")+card("Высота сиденья",seatingDimensions().height===null?"Не определено":seatingDimensions().height+" мм")+'</div><div class="result-note">Чертёж обзорный. Детальные производственные размеры и допуски будут подключены к инженерной модели Inventor.</div>';
     }else if(activeResultSection==="modules"){
-      html='<h2>Комплектация</h2><p class="result-lead">Состав выбранного изделия и взаимозаменяемые модули.</p><div class="result-data-card"><div class="result-module-row"><span>Изделие</span><strong>'+resultEscape(product)+'</strong></div><div class="result-module-row"><span>Спинка</span><strong>'+resultEscape(backVariants[state.back].name)+'</strong></div><div class="result-module-row"><span>Боковины</span><strong>'+resultEscape(armVariants[state.arm].name)+'</strong></div><div class="result-module-row"><span>Сиденье</span><strong>'+resultEscape(seatVariants[state.seat].name)+'</strong></div><div class="result-module-row"><span>Количество боковин</span><strong>2 шт.</strong></div></div><div class="result-note">Точный перечень деталей, крепежа и производственных обозначений будет формироваться после подключения спецификации изделия.</div>';
+      html='<h2>Комплектация</h2><p class="result-lead">Состав выбранного изделия и взаимозаменяемые модули.</p><div class="result-data-card"><div class="result-module-row"><span>Изделие</span><strong>'+resultEscape(product)+'</strong></div><div class="result-module-row"><span>Спинка</span><strong>'+resultEscape(backVariants[state.back].name)+'</strong></div><div class="result-module-row"><span>Боковины</span><strong>'+resultEscape(armVariants[state.arm].name)+'</strong></div><div class="result-module-row"><span>Сиденье</span><strong>'+resultEscape(seatVariants[state.seat].name)+'</strong></div><div class="result-module-row"><span>Опоры</span><strong>'+resultEscape(supportVariants[state.support].name)+'</strong></div><div class="result-module-row"><span>Количество боковин</span><strong>2 шт.</strong></div><div class="result-module-row"><span>Количество опор</span><strong>4 шт.</strong></div></div><div class="result-note">Точный перечень деталей, крепежа и производственных обозначений будет формироваться после подключения спецификации изделия.</div>';
     }else if(activeResultSection==="materials"){
       html='<h2>Материалы и обивка</h2><p class="result-lead">Материал, выбранный для текущей конфигурации.</p><div class="result-data-card"><div class="result-material-row"><div><small>Тип ткани</small><strong>'+resultEscape(fabricType.name)+'</strong></div><div class="result-swatch" style="background:'+resultEscape(fabric.color)+'"></div></div><div class="result-material-row"><div><small>Цвет ткани</small><strong>'+resultEscape(fabric.name)+'</strong></div><div class="result-swatch" style="background:'+resultEscape(fabric.color)+'"></div></div><div class="result-material-row"><span>Артикул</span><strong>'+resultEscape(fabric.code||"Не указан в каталоге")+'</strong></div></div><div class="result-note">Производитель, состав, износостойкость и расход ткани появятся после подключения подтверждённых данных поставщика и производственных нормативов.</div>';
     }else if(activeResultSection==="check"){
@@ -745,6 +759,7 @@
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
+    document.getElementById("sumSupport").textContent=supportVariants[state.support].name;
     document.getElementById("sumFabric").textContent=fabricTypes[state.fabricType].name+" · "+fabrics[state.fabric].name;
     document.getElementById("widthRange").disabled=state.photoMode;
     document.getElementById("depthRange").disabled=state.photoMode;
@@ -768,10 +783,11 @@
     document.getElementById("resultJpg").disabled=blocked;
     makeModels();
     const showModules=state.category!=="poufs";
-    ["backOptions","armOptions","seatOptions"].forEach(id=>document.getElementById(id).closest(".control-block").style.display=showModules?"":"none");
+    ["backOptions","armOptions","seatOptions","supportOptions"].forEach(id=>document.getElementById(id).closest(".control-block").style.display=showModules?"":"none");
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
+    makeOptions("supportOptions",supportVariants,state.support,"support");
     makeFabricTypes();
     makeFabrics();
     render();
@@ -827,6 +843,18 @@
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
+    function addSupportMesh(name,x,y,h){
+      const v=supportVariants[state.support];
+      if(v.style==="round"){
+        addRoundPrism(meshes,name,x,y,0,46,46,h,v.color,v.top,16);
+      }else if(v.style==="square"){
+        addBox(meshes,name,x,y,0,48,48,h,v.color,v.top,0);
+        addBox(meshes,name+" крепление",x,y,h-12,62,62,12,v.color,v.top,0);
+      }else{
+        addProfilePrism(meshes,name,x,y,0,62,62,h,"z",[[-1,0],[1,0],[.62,1],[-.62,1]],v.color,v.top);
+        addBox(meshes,name+" крепление",x,y,h-12,68,68,12,v.color,v.top,0);
+      }
+    }
     function armMesh(name,x,d){
       const w=arm.width,h=arm.height,p=arm.profile, c=fabric.color,l=fabric.light;
       const box=(suffix,y,z,ww,dd,hh)=>addBox(meshes,name+suffix,x,y,z,ww,dd,hh,c,l,0);
@@ -883,8 +911,7 @@
         addBox(meshes,"Правое боковое крыло спинки",W*.34,rearY+155,base+cushionH+back.height*.48,90,145,back.height*.9,fabric.color,fabric.light,-25);
       }
       const legH=state.model===2?145:state.model===4?65:105;
-      const legColor=state.model===2?"#806448":"#26333b";
-      [[-W/2+95,frontY-90],[W/2-95,frontY-90],[-W/2+95,rearY+90],[W/2-95,rearY+90]].forEach((p,i)=>addBox(meshes,"Ножка кресла "+(i+1),p[0],p[1],0,state.model===2?42:55,state.model===2?42:55,legH,legColor,"#697982",0));
+      [[-W/2+95,frontY-90],[W/2-95,frontY-90],[-W/2+95,rearY+90],[W/2-95,rearY+90]].forEach((p,i)=>addSupportMesh("Опора кресла "+(i+1),p[0],p[1],legH));
       if(state.model===4){
         addBox(meshes,"Выдвижная опора для ног",0,frontY+20,75,cw*.72,95,48,"#33434c",fabric.light,0);
       }
@@ -925,10 +952,9 @@
     if(state.model===4){
       addBox(meshes,"Декоративная наклонная панель спинки",0,backCenterY-28,backBottom+back.height*.52,innerW*.9,42,back.height*.78,fabric.light,fabric.color,-18);
     }
-    const legColor=state.model===2?"#806448":"#26333b";
     const legH=state.model===2?135:state.model===4?115:90;
     [[-W/2+110,frontY-100], [W/2-110,frontY-100],[-W/2+110,rearY+100],[W/2-110,rearY+100]].forEach((p,i)=>{
-      addBox(meshes,"Опора "+(i+1),p[0],p[1],0,state.model===2?42:58,state.model===2?42:58,legH,legColor,"#697982",0);
+      addSupportMesh("Опора "+(i+1),p[0],p[1],legH);
     });
     return scaleFurnitureHeight(meshes);
   }
@@ -1172,6 +1198,8 @@
       y=row(g1,"Спинка",cfg.modules.back,y);
       y=row(g1,"Боковины",cfg.modules.arms,y);
       y=row(g1,"Сиденье",cfg.modules.seat,y);
+      y=row(g1,"Опоры",cfg.modules.supports,y);
+      y=row(g1,"Количество опор","4 шт.",y);
       pages.push(first.canvas);
 
       const second=makePage("Материалы и контроль","Обивка, результаты проверки и состав передаваемых документов",2);
@@ -1262,7 +1290,7 @@
   }
   function configObject() {
     return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),seatingDepth:seatingDimensions().depth,seatingWidth:seatingDimensions().width,seatHeight:seatingDimensions().height,unit:"mm"},
-      modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
+      modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name,supports:supportVariants[state.support].name},
       upholstery:{name:fabrics[state.fabric].name,material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
   function saveConfig() {
