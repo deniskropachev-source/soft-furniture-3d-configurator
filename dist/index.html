@@ -248,7 +248,6 @@
         <h1 id="mainProductTitle">Прямой диван «Линия»</h1>
         <p class="intro">Настройте габариты, модули и обивку. Вращайте модель, чтобы рассмотреть её со всех сторон.</p>
       </div>
-      <div class="model-chip" id="modelChip">Демонстрационная модель · SF-01</div>
     </div>
 
     <div class="workspace">
@@ -537,7 +536,6 @@
     const activeCategory=catalog[state.category],activeModel=activeCategory.models[state.model];
     const productName=state.photoMode?"Модель по фотографиям":activeCategory.singular+" «"+activeModel.name+"»";
     document.getElementById("mainProductTitle").textContent=productName;
-    document.getElementById("modelChip").textContent=state.photoMode?"Импортированная модель":"Демонстрационная модель · "+activeModel.id;
     document.getElementById("sumModel").textContent=productName;
     document.querySelectorAll(".category-tab").forEach(t=>t.classList.toggle("active",t.dataset.category===state.category));
     document.getElementById("modelDropdownLabel").textContent="Выбрать модель · "+activeModel.id+" "+activeModel.name;
@@ -745,7 +743,7 @@
     for(const p of all){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}
     const scale=Math.min((w*.78)/(maxX-minX),(h*.63)/(maxY-minY))*state.zoom;
     const cx=w/2-(minX+maxX)*scale/2;
-    const cy=h*.38-(minY+maxY)*scale/2;
+    const cy=h*.33-(minY+maxY)*scale/2;
     const project=p=>{const q=cameraProject(p,state.yaw,scale);return{x:cx+q.x,y:cy+q.y,depth:q.depth};};
     ctx.save();
     ctx.fillStyle="rgba(0,0,0,.24)";
