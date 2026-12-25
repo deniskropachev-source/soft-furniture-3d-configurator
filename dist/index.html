@@ -36,6 +36,10 @@
     .brand-name { font-size:14px; letter-spacing:.11em; font-weight:750; }
     .brand-sub { color:var(--muted); font-size:12px; margin-top:3px; }
     .steps { display:flex; gap:8px; align-items:center; }
+.category-tab { border:1px solid transparent; border-radius:10px; padding:11px 18px; color:#a9b8c3; background:transparent; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.category-tab:hover { color:#e8f3f8; background:#172630; }
+.category-tab.active { color:#eaf8ff; border-color:#36718c; background:#173342; }
+@media(max-width:900px){.topbar{flex-wrap:wrap;padding:12px 16px}.steps{order:3;width:100%;justify-content:center}.category-tab{flex:1;padding:10px 8px}}
     .step { display:flex; gap:9px; align-items:center; color:#8494a2; font-size:13px; white-space:nowrap; padding:9px 13px; border-radius:10px; }
     .step.active { color:var(--text); background:#1b2b37; }
     .step-num { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; font-size:12px; background:#273541; }
@@ -210,12 +214,7 @@
       </div>
       <div><div class="brand-name">SOFT FURNITURE AI</div><div class="brand-sub">Клиентский конфигуратор</div></div>
     </div>
-    <nav class="steps" aria-label="Этапы конфигурации">
-      <div class="step active"><span class="step-num">1</span>Модель</div>
-      <div class="step"><span class="step-num">2</span>Модули</div>
-      <div class="step"><span class="step-num">3</span>Материалы</div>
-      <div class="step"><span class="step-num">4</span>Результат</div>
-    </nav>
+    <nav class="steps category-tabs" aria-label="Категории мебели"><button class="category-tab active" data-category="sofas" type="button">Диваны</button><button class="category-tab" data-category="chairs" type="button">Кресла</button><button class="category-tab" data-category="poufs" type="button">Пуфики</button></nav>
     <div class="top-actions">
       <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
       <button class="icon-button" id="helpBtn" type="button" aria-label="Справка">?</button>
@@ -291,7 +290,7 @@
           <span class="status" id="compatState">Совместимо</span>
         </div>
         <div class="summary-list">
-          <div class="summary-item"><span>Модель</span><strong>Диван «Линия»</strong></div>
+          <div class="summary-item"><span>Модель</span><strong id="sumModel">Диван «Линия»</strong></div>
           <div class="summary-item"><span>Ширина</span><strong id="sumWidth">2000 мм</strong></div>
           <div class="summary-item"><span>Глубина</span><strong id="sumDepth">900 мм</strong></div>
           <div class="summary-item"><span>Высота</span><strong id="sumHeight">850 мм</strong></div>
@@ -361,7 +360,28 @@
 <script>
 (() => {
   const HEIGHT = 850;
-  const sofaModels = [
+  const catalog={
+ sofas:{label:"Диваны",singular:"Диван",models:[
+ {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
+ {id:"SF-02",name:"Комфорт",sub:"мягкая спинка · 2200 мм",width:2200,depth:1000,back:3,arm:2,seat:2},
+ {id:"SF-03",name:"Компакт",sub:"лаконичный · 1800 мм",width:1800,depth:800,back:1,arm:1,seat:0},
+ {id:"SF-04",name:"Классик",sub:"высокая спинка · 2400 мм",width:2400,depth:1000,back:2,arm:0,seat:2},
+ {id:"SF-05",name:"Лофт",sub:"наклонная спинка · 2000 мм",width:2000,depth:900,back:4,arm:3,seat:3}]},
+ chairs:{label:"Кресла",singular:"Кресло",models:[
+ {id:"CH-01",name:"Акцент",sub:"компактное · 900 мм",width:900,depth:900,back:0,arm:0,seat:0},
+ {id:"CH-02",name:"Релакс",sub:"широкие подлокотники · 1050 мм",width:1050,depth:1000,back:2,arm:2,seat:0},
+ {id:"CH-03",name:"Сканди",sub:"лаконичное · 850 мм",width:850,depth:850,back:1,arm:1,seat:0},
+ {id:"CH-04",name:"Классик",sub:"высокая спинка · 950 мм",width:950,depth:950,back:2,arm:0,seat:0},
+ {id:"CH-05",name:"Лаунж",sub:"наклонная спинка · 1000 мм",width:1000,depth:1050,back:4,arm:3,seat:0}]},
+ poufs:{label:"Пуфики",singular:"Пуфик",models:[
+ {id:"PF-01",name:"Куб",sub:"компактный · 600 мм",width:600,depth:600,back:0,arm:0,seat:0},
+ {id:"PF-02",name:"Мягкий",sub:"квадратный · 800 мм",width:800,depth:800,back:0,arm:0,seat:0},
+ {id:"PF-03",name:"Лонг",sub:"прямоугольный · 1000 мм",width:1000,depth:600,back:0,arm:0,seat:0},
+ {id:"PF-04",name:"Круглый",sub:"широкий · 900 мм",width:900,depth:900,back:0,arm:0,seat:0},
+ {id:"PF-05",name:"Бокс",sub:"вместительный · 1000 мм",width:1000,depth:800,back:0,arm:0,seat:0}]}
+ };
+ const sofaModels=catalog.sofas.models;
+ const legacySofaModels = [
     {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
     {id:"SF-02",name:"Комфорт",sub:"мягкая спинка · 2200 мм",width:2200,depth:1000,back:3,arm:2,seat:2},
     {id:"SF-03",name:"Компакт",sub:"лаконичный · 1800 мм",width:1800,depth:800,back:1,arm:1,seat:0},
@@ -397,7 +417,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {model:0, width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1, photoMode:false, photoMeshes:null, photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -422,7 +442,7 @@
   function makeModels() {
     const root=document.getElementById("modelOptions");
     root.innerHTML="";
-    sofaModels.forEach((model,i)=>{
+    catalog[state.category].models.forEach((model,i)=>{
       const b=document.createElement("button");
       b.type="button";
       b.className="model-option"+(i===state.model?" selected":"");
@@ -433,8 +453,7 @@
         state.model=i; state.width=model.width; state.depth=model.depth;
         state.back=model.back; state.arm=model.arm; state.seat=model.seat;
         state.photoMode=false; state.photoMeshes=null;
-        document.getElementById("widthRange").value=state.width;
-        document.getElementById("depthRange").value=state.depth;
+        const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange"); wr.min=state.category==="sofas"?1600:500;wr.max=state.category==="sofas"?2600:1200;wr.value=state.width;dr.min=state.category==="sofas"?800:500;dr.max=state.category==="sofas"?1100:1200;dr.value=state.depth;
         refresh();
         toastMsg("Выбрана модель "+model.name);
       });
@@ -478,9 +497,14 @@
     const shownWidth=state.photoMode?state.photoDims.width:state.width;
     const shownDepth=state.photoMode?state.photoDims.depth:state.depth;
     const shownHeight=state.photoMode?state.photoDims.height:HEIGHT;
-    const activeModel=sofaModels[state.model];
-    document.getElementById("mainProductTitle").textContent=state.photoMode?"Модель по фотографиям":"Прямой диван «"+activeModel.name+"»";
+    const activeCategory=catalog[state.category],activeModel=activeCategory.models[state.model];
+    const productName=state.photoMode?"Модель по фотографиям":activeCategory.singular+" «"+activeModel.name+"»";
+    document.getElementById("mainProductTitle").textContent=productName;
     document.getElementById("modelChip").textContent=state.photoMode?"Импортированная модель":"Демонстрационная модель · "+activeModel.id;
+    document.getElementById("sumModel").textContent=productName;
+    document.querySelectorAll(".category-tab").forEach(t=>t.classList.toggle("active",t.dataset.category===state.category));
+    document.querySelector(".model-picker .section-head h2").textContent=activeCategory.label;
+    document.querySelector(".model-picker .section-head small").textContent="5 моделей";
     document.getElementById("widthValue").textContent=shownWidth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("depthValue").textContent=shownDepth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("sumWidth").textContent=shownWidth+" мм";
@@ -537,6 +561,24 @@
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
+    if(state.category==="poufs"){
+      const topH=state.model===2?145:170;
+      addBox(meshes,"Основание пуфика",0,0,0,W-35,D-35,base,"#40515b",fabric.color,0);
+      addBox(meshes,"Мягкая верхняя подушка",0,0,base,W,D,topH,fabric.color,fabric.light,0);
+      if(state.model===3)addBox(meshes,"Декоративный кант",0,0,base+topH-12,W*.92,D*.92,20,fabric.light,fabric.light,0);
+      if(state.model===4)addBox(meshes,"Основание-короб",0,0,65,W-70,D-70,90,"#33434c",fabric.color,0);
+      return meshes;
+    }
+    if(state.category==="chairs"){
+      const cw=W-2*arm.width;
+      addBox(meshes,"Основание кресла",0,0,150,W-30,D-35,145,"#465761",fabric.light,0);
+      addBox(meshes,"Подушка сиденья",0,frontY-((D-140)/2)-70,seatZ+135,cw,D-145,90,fabric.color,fabric.light,0);
+      addBox(meshes,"Спинка кресла",0,rearY+155,base+cushionH,cw,170,back.height+65,fabric.color,fabric.light,back.tilt);
+      addBox(meshes,"Левый подлокотник",-W/2+arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
+      addBox(meshes,"Правый подлокотник",W/2-arm.width/2,0,0,arm.width,D-25,arm.height,"#3d4b54",fabric.light,0);
+      [[-W/2+95,frontY-90],[W/2-95,frontY-90],[-W/2+95,rearY+90],[W/2-95,rearY+90]].forEach((p,i)=>addBox(meshes,"Ножка кресла "+(i+1),p[0],p[1],0,55,55,105,"#26333b","#46545d",0));
+      return meshes;
+    }
     addBox(meshes,"Каркас сиденья",0,0,150,W-35,D-50,150,"#4c5961","#76858d",0);
     addBox(meshes,"Левая боковина",-W/2+arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
     addBox(meshes,"Правая боковина",W/2-arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
@@ -640,7 +682,7 @@
     ctx.restore();
   }
   function configObject() {
-    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{id:state.photoMode?"PHOTO":sofaModels[state.model].id,name:state.photoMode?"Модель по фотографиям":"Диван «"+sofaModels[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
+    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
       upholstery:{name:fabrics[state.fabric].name,material:"рогожка",color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
@@ -674,12 +716,12 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.model=0;state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
     if(typeof importedObjFile!=="undefined") importedObjFile=null;
-    document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").value=state.depth;
+    document.getElementById("widthRange").min=1600;document.getElementById("widthRange").max=2600;document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").min=800;document.getElementById("depthRange").max=1100;document.getElementById("depthRange").value=state.depth;
     if(typeof updatePhotoImportState==="function") updatePhotoImportState();
     refresh();toastMsg("Параметры сброшены");
   }
@@ -688,7 +730,7 @@
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
       if(!saved||saved.schemaVersion!==1||!saved.dimensions) return;
       const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
-      const modelIndex=sofaModels.findIndex(x=>x.id===saved.product?.id); if(modelIndex>=0) state.model=modelIndex;
+      if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);if(modelIndex>=0)state.model=modelIndex;
       if(width>=1600&&width<=2600&&width%100===0) state.width=width;
       if(depth>=800&&depth<=1100&&depth%100===0) state.depth=depth;
       const b=backVariants.findIndex(x=>x.name===saved.modules.back);
@@ -705,6 +747,15 @@
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("exportJpg").addEventListener("click",exportJpg);
   document.getElementById("exportObj").addEventListener("click",exportObj);
+  document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
+    const category=tab.dataset.category;if(category===state.category)return;
+    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;
+    const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=m.back;state.arm=m.arm;state.seat=m.seat;
+    const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
+    wr.min=category==="sofas"?1600:500;wr.max=category==="sofas"?2600:1200;wr.value=state.width;
+    dr.min=category==="sofas"?800:500;dr.max=category==="sofas"?1100:1200;dr.value=state.depth;
+    refresh();toastMsg("Открыта категория: "+catalog[category].label);
+  }));
   document.getElementById("resetTop").addEventListener("click",reset);
   document.getElementById("resetView").addEventListener("click",()=>{state.yaw=-.74;state.zoom=1;render();});
   document.getElementById("rotateLeft").addEventListener("click",()=>{state.yaw-=.22;render();});
