@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="95">
+  <meta name="app-build-version" content="96">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1686,13 +1686,20 @@
     document.querySelectorAll("[data-result]").forEach(x=>x.classList.toggle("active",x===btn));
     renderResultPanel();
   }));
-  document.getElementById("resultPanel").addEventListener("click",e=>{
-    const action=e.target.closest("[data-result-action]")?.dataset.resultAction;
-    if(action==="order")document.getElementById("makeOrderCard").click();
-    if(action==="jpg")document.getElementById("resultJpg").click();
-    if(action==="obj")document.getElementById("resultObj").click();
-    if(action==="share")document.getElementById("shareConfig").click();
-  });
+  // Result-panel buttons are recreated with innerHTML, so delegate at document level.
+  // Run the export functions directly instead of forwarding clicks to hidden sidebar buttons.
+  document.addEventListener("click",e=>{
+    const button=e.target instanceof Element?e.target.closest("#resultPanel [data-result-action]"):null;
+    if(!button)return;
+    e.preventDefault();
+    e.stopPropagation();
+    const action=button.dataset.resultAction;
+    if(action==="order")runButtonAction(makeOrderCard,"Формирование карточки заказа");
+    else if(action==="jpg")runButtonAction(exportJpg,"Скачивание JPG");
+    else if(action==="obj")runButtonAction(exportObj,"Скачивание OBJ");
+    else if(action==="share")runButtonAction(shareConfig,"Копирование ссылки");
+    else toastMsg("Неизвестное действие кнопки: "+String(action||"не задано"));
+  },true);
   function runButtonAction(action,label) {
     try { action(); }
     catch(error) {
