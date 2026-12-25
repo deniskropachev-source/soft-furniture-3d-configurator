@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="64">
+  <meta name="app-build-version" content="65">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -438,7 +438,6 @@
             <button class="btn secondary result-action-wide" id="shareConfig" type="button">Скопировать ссылку</button>
             <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
             <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
-            <button class="btn secondary result-action-wide" id="resultPdf" type="button">Скачать PDF</button>
           </div>
           <p class="fineprint">Файлы формируются в браузере.</p>
         </div>
@@ -1428,7 +1427,6 @@
   document.getElementById("resultObj").addEventListener("click",exportObj);
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
-  document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
   document.getElementById("categoryPicker").addEventListener("click",e=>{
     const tab=e.target.closest(".category-tab");if(!tab)return;
