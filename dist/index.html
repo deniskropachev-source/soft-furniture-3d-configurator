@@ -407,6 +407,7 @@
             <button class="btn secondary result-action-wide" id="shareConfig" type="button">Скопировать ссылку</button>
             <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
             <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
+            <button class="btn secondary result-action-wide" id="resultPdf" type="button">Скачать PDF</button>
           </div>
           <p class="fineprint">Файлы формируются в браузере.</p>
         </div>
@@ -1169,9 +1170,8 @@
   document.getElementById("resultObj").addEventListener("click",exportObj);
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("makeOrderCard").addEventListener("click",makeOrderCard);
+  document.getElementById("resultPdf").addEventListener("click",makeOrderCard);
   document.getElementById("shareConfig").addEventListener("click",shareConfig);
-  document.getElementById("resultJpg").addEventListener("click",exportJpg);
-  document.getElementById("resultObj").addEventListener("click",exportObj);
   document.getElementById("modelDropdownTrigger").addEventListener("click",()=>{
     const menu=document.getElementById("modelDropdown"),open=menu.classList.toggle("open");
     document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded",String(open));
