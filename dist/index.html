@@ -276,7 +276,12 @@
           <div class="range-scale"><span>800 мм</span><span>1100 мм</span></div>
           <p class="range-note">Демонстрационный диапазон. Фиксируется правилами выбранной модели.</p>
           <div style="height:12px"></div>
-          <div class="fixed-height"><span>Высота изделия</span><strong id="heightValue">850 мм</strong></div>
+          <div id="heightRangeWrap">
+            <div class="label-row"><label class="label" for="heightRange">Высота изделия</label><output class="value" id="heightValue">850 мм</output></div>
+            <input class="range" id="heightRange" type="range" min="700" max="1100" step="100" value="850" aria-label="Высота изделия">
+            <div class="range-scale"><span>700 мм</span><span>1100 мм</span></div>
+          </div>
+          <div class="fixed-height" id="poufFixedHeight" style="display:none"><span>Высота изделия</span><strong>450 мм</strong></div>
         </section>
 
         <section class="control-block">
@@ -441,7 +446,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {category:"sofas",model:0,width:2000,depth:900,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:850,back:0,arm:0,seat:1,fabric:0,yaw:-0.74,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -537,6 +542,10 @@
     document.getElementById("sumDepth").textContent=shownDepth+" мм";
     document.getElementById("sumHeight").textContent=shownHeight+" мм";
     document.getElementById("heightValue").textContent=state.photoMode?shownHeight+" мм · по фото":shownHeight+" мм";
+    document.getElementById("heightRangeWrap").style.display=state.category==="poufs"||state.photoMode?"none":"";
+    document.getElementById("poufFixedHeight").style.display=state.category==="poufs"&&!state.photoMode?"":"none";
+    document.getElementById("heightRange").value=state.height;
+    document.getElementById("heightRange").disabled=state.photoMode;
     document.getElementById("sumBack").textContent=backVariants[state.back].name;
     document.getElementById("sumArm").textContent=armVariants[state.arm].name;
     document.getElementById("sumSeat").textContent=seatVariants[state.seat].name;
@@ -599,6 +608,7 @@
   function buildMeshes() {
     if (state.photoMode && state.photoMeshes) return state.photoMeshes;
     const meshes=[], W=state.width, D=state.depth, arm=armVariants[state.arm], back=backVariants[state.back], seat=seatVariants[state.seat];
+    const scaleFurnitureHeight=items=>{const k=state.height/850;items.forEach(m=>m.v.forEach(p=>{p[2]*=k;}));return items;};
     const frontY=D/2, rearY=-D/2, innerW=W-2*arm.width;
     const base=230, cushionH=155, seatZ=base;
     const fabric=fabrics[state.fabric];
@@ -646,7 +656,7 @@
       if(state.model===1){
         addBox(meshes,"Широкая верхняя подушка",0,rearY+185,base+cushionH+back.height+10,cw*.88,150,55,fabric.light,fabric.color,0);
       }
-      return meshes;
+      return scaleFurnitureHeight(meshes);
     }
     addBox(meshes,"Каркас сиденья",0,0,150,W-35,D-50,150,"#4c5961","#76858d",0);
     addBox(meshes,"Левая боковина",-W/2+arm.width/2,0,0,arm.width,D-20,arm.height,"#3d4b54",fabric.light,0);
@@ -691,7 +701,7 @@
     [[-W/2+110,frontY-100], [W/2-110,frontY-100],[-W/2+110,rearY+100],[W/2-110,rearY+100]].forEach((p,i)=>{
       addBox(meshes,"Опора "+(i+1),p[0],p[1],0,state.model===2?42:58,state.model===2?42:58,legH,legColor,"#697982",0);
     });
-    return meshes;
+    return scaleFurnitureHeight(meshes);
   }
   function cameraProject(point, yaw, scale) {
     const cos=Math.cos(yaw), sin=Math.sin(yaw);
@@ -798,12 +808,12 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=850;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
     if(typeof importedObjFile!=="undefined") importedObjFile=null;
-    document.getElementById("widthRange").min=1600;document.getElementById("widthRange").max=2600;document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").min=800;document.getElementById("depthRange").max=1100;document.getElementById("depthRange").value=state.depth;
+    document.getElementById("widthRange").min=1600;document.getElementById("widthRange").max=2600;document.getElementById("widthRange").value=state.width;document.getElementById("depthRange").min=800;document.getElementById("depthRange").max=1100;document.getElementById("depthRange").value=state.depth;document.getElementById("heightRange").value=state.height;
     if(typeof updatePhotoImportState==="function") updatePhotoImportState();
     refresh();toastMsg("Параметры сброшены");
   }
@@ -815,6 +825,7 @@
       if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;const modelIndex=catalog[state.category].models.findIndex(x=>x.id===saved.product?.id);if(modelIndex>=0)state.model=modelIndex;
       if(width>=1600&&width<=2600&&width%100===0) state.width=width;
       if(depth>=800&&depth<=1100&&depth%100===0) state.depth=depth;
+      const height=Number(saved.selectedHeight??saved.dimensions.height);if(height>=700&&height<=1100&&height%100===0)state.height=height;
       const b=backVariants.findIndex(x=>x.name===saved.modules.back);
       const a=armVariants.findIndex(x=>x.name===saved.modules.arms);
       const se=seatVariants.findIndex(x=>x.name===saved.modules.seat);
@@ -826,6 +837,7 @@
   }
   document.getElementById("widthRange").addEventListener("input",e=>{state.width=Number(e.target.value);refresh();});
   document.getElementById("depthRange").addEventListener("input",e=>{state.depth=Number(e.target.value);refresh();});
+  document.getElementById("heightRange").addEventListener("input",e=>{state.height=Number(e.target.value);refresh();});
   document.getElementById("saveConfig").addEventListener("click",saveConfig);
   document.getElementById("exportJpg").addEventListener("click",exportJpg);
   document.getElementById("exportObj").addEventListener("click",exportObj);
@@ -835,12 +847,13 @@
   });
   document.querySelectorAll(".category-tab").forEach(tab=>tab.addEventListener("click",()=>{
     const category=tab.dataset.category;if(category===state.category)return;
-    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;
+    state.category=category;state.model=0;state.photoMode=false;state.photoMeshes=null;if(category!=="poufs")state.height=850;
     document.getElementById("modelDropdown").classList.remove("open");document.getElementById("modelDropdownTrigger").setAttribute("aria-expanded","false");
     const m=catalog[category].models[0];state.width=m.width;state.depth=m.depth;state.back=m.back;state.arm=m.arm;state.seat=m.seat;
     const wr=document.getElementById("widthRange"),dr=document.getElementById("depthRange");
     wr.min=category==="sofas"?1600:500;wr.max=category==="sofas"?2600:1200;wr.value=state.width;
     dr.min=category==="sofas"?800:500;dr.max=category==="sofas"?1100:1200;dr.value=state.depth;
+    document.getElementById("heightRange").value=state.height;
     refresh();toastMsg("Открыта категория: "+catalog[category].label);
   }));
   document.getElementById("resetTop").addEventListener("click",reset);
