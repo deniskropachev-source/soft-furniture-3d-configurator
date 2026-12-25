@@ -50,11 +50,11 @@
     .model-chip { color:#b6c4ce; border:1px solid var(--line); background:#141e27; border-radius:999px; padding:9px 13px; font-size:12px; white-space:nowrap; }
     .workspace { display:grid; grid-template-columns:320px minmax(400px,1fr) 290px; gap:16px; align-items:stretch; }
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
-    .controls { padding:17px 16px; max-height:calc(100vh - 200px); overflow:auto; scrollbar-color:#324352 transparent; }
+    .controls { padding:14px 13px; max-height:none; height:auto; overflow:visible; scrollbar-width:none; }
     .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:13px; }
     .section-head h2 { font-size:14px; margin:0; }
     .section-head small { color:var(--muted); font-size:11px; }
-    .control-block { border-bottom:1px solid #263541; padding:1px 0 16px; margin-bottom:16px; }
+    .control-block { border-bottom:1px solid #263541; padding:1px 0 11px; margin-bottom:11px; }
     .control-block:last-child { border-bottom:0; margin-bottom:0; padding-bottom:0; }
     .label-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 10px; }
     .label { font-size:13px; font-weight:650; }
@@ -64,18 +64,24 @@
     .fixed-height { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#101820; border:1px solid #263541; border-radius:10px; }
     .fixed-height span:first-child { font-size:12px; color:#c0ccd4; }
     .fixed-height strong { color:#e7f2f7; font-size:13px; }
-    .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .model-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .model-option { min-height:48px; padding:7px 8px; text-align:left; border:1px solid #293844; border-radius:10px; background:#111a23; }
+    .model-option strong { display:block; font-size:11px; }
+    .model-option span { display:block; margin-top:3px; color:#8f9eaa; font-size:9px; }
+    .model-option.selected { border-color:var(--blue); background:#142b38; box-shadow:inset 0 0 0 1px rgba(88,199,245,.14); }
+    .model-option:disabled { opacity:.55; cursor:not-allowed; }
+    .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
     .option {
-      min-height:67px; padding:8px 8px 7px; background:#111a23; border:1px solid #293844; border-radius:11px;
+      min-height:58px; padding:6px 7px 6px; background:#111a23; border:1px solid #293844; border-radius:11px;
       text-align:left; transition:border-color .15s, background .15s, transform .15s;
     }
     .option:hover { border-color:#4b6a7c; transform:translateY(-1px); }
     .option.selected { border-color:var(--blue); background:#142b38; box-shadow:inset 0 0 0 1px rgba(88,199,245,.14); }
-    .option-icon { display:block; height:22px; margin-bottom:5px; color:#87a3b4; }
+    .option-icon { display:block; height:18px; margin-bottom:3px; color:#87a3b4; }
     .option.selected .option-icon { color:var(--blue); }
     .option strong { display:block; font-size:11px; line-height:1.2; }
     .option span:last-child { display:block; color:#8f9eaa; font-size:10px; margin-top:3px; }
-    .fabric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+    .fabric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
     .fabric { aspect-ratio:1; border-radius:9px; border:2px solid transparent; position:relative; }
     .fabric.selected { border-color:#d7f3ff; box-shadow:0 0 0 2px var(--blue); }
     .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,rgba(0,0,0,.06) 2px 4px); }
@@ -221,15 +227,19 @@
     <div class="heading">
       <div>
         <div class="eyebrow">Соберите свой вариант</div>
-        <h1>Прямой диван «Линия»</h1>
+        <h1 id="mainProductTitle">Прямой диван «Линия»</h1>
         <p class="intro">Настройте габариты, модули и обивку. Вращайте модель, чтобы рассмотреть её со всех сторон.</p>
       </div>
-      <div class="model-chip">Демонстрационная модель · SF-01</div>
+      <div class="model-chip" id="modelChip">Демонстрационная модель · SF-01</div>
     </div>
 
     <div class="workspace">
       <aside class="panel controls" aria-label="Параметры конфигурации">
         <div class="section-head"><h2>Параметры</h2><small>Шаг размеров: 100 мм</small></div>
+        <section class="control-block model-picker">
+          <div class="section-head"><h2>Прямые диваны</h2><small>5 моделей</small></div>
+          <div class="model-options" id="modelOptions"></div>
+        </section>
         <section class="control-block">
           <div class="label-row"><label class="label" for="widthRange">Ширина</label><output class="value" id="widthValue">2000 мм</output></div>
           <input class="range" id="widthRange" type="range" min="1600" max="2600" step="100" value="2000" aria-label="Ширина дивана">
@@ -352,6 +362,13 @@
 <script>
 (() => {
   const HEIGHT = 850;
+  const sofaModels = [
+    {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
+    {id:"SF-02",name:"Комфорт",sub:"мягкая спинка · 2200 мм",width:2200,depth:1000,back:3,arm:2,seat:2},
+    {id:"SF-03",name:"Компакт",sub:"лаконичный · 1800 мм",width:1800,depth:800,back:1,arm:1,seat:0},
+    {id:"SF-04",name:"Классик",sub:"высокая спинка · 2400 мм",width:2400,depth:1000,back:2,arm:0,seat:2},
+    {id:"SF-05",name:"Лофт",sub:"наклонная спинка · 2000 мм",width:2000,depth:900,back:4,arm:3,seat:3}
+  ];
   const backVariants = [
     {name:"Прямая", sub:"ровная линия", height:410, tilt:0},
     {name:"Низкая", sub:"лаконичный профиль", height:315, tilt:0},
@@ -381,7 +398,7 @@
     {name:"Океан", color:"#476679", light:"#7795a7"},
     {name:"Терракота", color:"#a96652", light:"#ce8c74"}
   ];
-  const state = {width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1, photoMode:false, photoMeshes:null, photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {model:0, width:2000, depth:900, back:0, arm:0, seat:1, fabric:0, yaw:-0.74, zoom:1, photoMode:false, photoMeshes:null, photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const ctx = canvas.getContext("2d");
   const toast = document.getElementById("toast");
@@ -400,6 +417,28 @@
       b.setAttribute("aria-pressed", i===selected ? "true" : "false");
       b.innerHTML = '<span class="option-icon">'+iconSvg+'</span><strong>'+v.name+'</strong><span>'+v.sub+'</span>';
       b.addEventListener("click", () => { state[type]=i; refresh(); });
+      root.appendChild(b);
+    });
+  }
+  function makeModels() {
+    const root=document.getElementById("modelOptions");
+    root.innerHTML="";
+    sofaModels.forEach((model,i)=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="model-option"+(i===state.model?" selected":"");
+      b.disabled=state.photoMode;
+      b.setAttribute("aria-pressed",i===state.model?"true":"false");
+      b.innerHTML="<strong>"+model.id+" · "+model.name+"</strong><span>"+model.sub+"</span>";
+      b.addEventListener("click",()=>{
+        state.model=i; state.width=model.width; state.depth=model.depth;
+        state.back=model.back; state.arm=model.arm; state.seat=model.seat;
+        state.photoMode=false; state.photoMeshes=null;
+        document.getElementById("widthRange").value=state.width;
+        document.getElementById("depthRange").value=state.depth;
+        refresh();
+        toastMsg("Выбрана модель "+model.name);
+      });
       root.appendChild(b);
     });
   }
@@ -440,6 +479,9 @@
     const shownWidth=state.photoMode?state.photoDims.width:state.width;
     const shownDepth=state.photoMode?state.photoDims.depth:state.depth;
     const shownHeight=state.photoMode?state.photoDims.height:HEIGHT;
+    const activeModel=sofaModels[state.model];
+    document.getElementById("mainProductTitle").textContent=state.photoMode?"Модель по фотографиям":"Прямой диван «"+activeModel.name+"»";
+    document.getElementById("modelChip").textContent=state.photoMode?"Импортированная модель":"Демонстрационная модель · "+activeModel.id;
     document.getElementById("widthValue").textContent=shownWidth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("depthValue").textContent=shownDepth+" мм"+(state.photoMode?" · фото":"");
     document.getElementById("sumWidth").textContent=shownWidth+" мм";
@@ -471,6 +513,7 @@
     document.getElementById("saveConfig").disabled=blocked;
     document.getElementById("exportObj").disabled=blocked;
     document.getElementById("exportJpg").disabled=blocked;
+    makeModels();
     makeOptions("backOptions",backVariants,state.back,"back");
     makeOptions("armOptions",armVariants,state.arm,"arm");
     makeOptions("seatOptions",seatVariants,state.seat,"seat");
@@ -598,7 +641,7 @@
     ctx.restore();
   }
   function configObject() {
-    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{id:"SF-01",name:state.photoMode?"Модель по фотографиям":"Диван «Линия»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
+    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{id:state.photoMode?"PHOTO":sofaModels[state.model].id,name:state.photoMode?"Модель по фотографиям":"Диван «"+sofaModels[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:HEIGHT,unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name},
       upholstery:{name:fabrics[state.fabric].name,material:"рогожка",color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
@@ -632,7 +675,7 @@
     toastMsg("3D-модель OBJ скачана");
   }
   function reset() {
-    state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
+    state.model=0;state.width=2000;state.depth=900;state.back=0;state.arm=0;state.seat=1;state.fabric=0;state.yaw=-.74;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
     const importedInput=document.getElementById("objInput");if(importedInput)importedInput.value="";
     const summary=document.getElementById("photoFileSummary");if(summary)summary.textContent="OBJ-файл ещё не выбран.";
     const knownWidth=document.getElementById("knownWidth");if(knownWidth)knownWidth.value="";
@@ -646,6 +689,7 @@
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
       if(!saved||saved.schemaVersion!==1||!saved.dimensions) return;
       const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
+      const modelIndex=sofaModels.findIndex(x=>x.id===saved.product?.id); if(modelIndex>=0) state.model=modelIndex;
       if(width>=1600&&width<=2600&&width%100===0) state.width=width;
       if(depth>=800&&depth<=1100&&depth%100===0) state.depth=depth;
       const b=backVariants.findIndex(x=>x.name===saved.modules.back);
