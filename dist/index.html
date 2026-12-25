@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="70">
+  <meta name="app-build-version" content="71">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -53,6 +53,8 @@
     .controls.materials-mode #materialsSection { display:block !important; margin:0; }
     .controls.materials-mode { align-self:start; }
     .workspace.result-mode { grid-template-columns:250px minmax(380px,1fr) 330px; align-items:stretch; }
+    .workspace.result-mode .stage-top,
+    .workspace.result-mode .drag-hint { display:none !important; }
     .controls.result-mode { padding:18px 14px; min-height:100%; }
     .controls.result-mode > :not(#resultNav) { display:none !important; }
     #resultNav { display:none; }
