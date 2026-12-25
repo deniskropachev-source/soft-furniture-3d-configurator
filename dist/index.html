@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="82">
+  <meta name="app-build-version" content="83">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -544,14 +544,6 @@
  {id:"PF-04",name:"Круглый",sub:"широкий · 900 мм",width:900,depth:900,back:0,arm:0,seat:0},
  {id:"PF-05",name:"Бокс",sub:"вместительный · 1000 мм",width:1000,depth:800,back:0,arm:0,seat:0}]}
  };
- const sofaModels=catalog.sofas.models;
- const legacySofaModels = [
-    {id:"SF-01",name:"Линия",sub:"универсальный · 2000 мм",width:2000,depth:900,back:0,arm:0,seat:1},
-    {id:"SF-02",name:"Комфорт",sub:"мягкая спинка · 2200 мм",width:2200,depth:1000,back:3,arm:2,seat:2},
-    {id:"SF-03",name:"Компакт",sub:"лаконичный · 1800 мм",width:1800,depth:800,back:1,arm:1,seat:0},
-    {id:"SF-04",name:"Классик",sub:"высокая спинка · 2400 мм",width:2400,depth:1000,back:2,arm:0,seat:2},
-    {id:"SF-05",name:"Лофт",sub:"наклонная спинка · 2000 мм",width:2000,depth:900,back:4,arm:3,seat:3}
-  ];
   const backVariants = [
     {name:"Прямая", sub:"ровная линия", height:410, tilt:0},
     {name:"Низкая", sub:"лаконичный профиль", height:315, tilt:0},
@@ -762,7 +754,6 @@
     const productName=state.photoMode?"Модель по фотографиям":activeCategory.singular+" «"+activeModel.name+"»";
     document.getElementById("mainProductTitle").textContent=productName;
     document.getElementById("sumModel").textContent=productName;
-    document.querySelectorAll(".category-tab").forEach(t=>t.classList.toggle("active",t.dataset.category===state.category));
     document.getElementById("modelDropdownLabel").textContent="Выбрать модель · "+activeModel.id+" "+activeModel.name;
     document.querySelectorAll(".category-tab").forEach(t=>{const active=t.dataset.category===state.category;t.classList.toggle("active",active);t.setAttribute("aria-pressed",active?"true":"false");});
     document.getElementById("widthValue").textContent=shownWidth+" мм"+(state.photoMode?" · фото":"");
