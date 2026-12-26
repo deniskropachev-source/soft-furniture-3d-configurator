@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="99">
+  <meta name="app-build-version" content="100">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -355,6 +355,20 @@
     .site-back{display:inline-flex;align-items:center;gap:8px;color:#52636a;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.site-back:hover{color:#17252b}
     @media(max-width:900px){.topbar{flex-wrap:wrap;padding:12px 16px;gap:10px}.brand{min-width:0}.steps{order:3;width:100%;justify-content:center;overflow:auto}.site-back{font-size:11px}}
     @media(max-width:560px){.brand-name{font-size:16px}.brand-sub{font-size:10px}.top-actions{margin-left:auto}.step{padding:9px 10px;font-size:11px}}
+
+
+    /* Improve contrast and legibility of the Result navigation */
+    .controls.result-mode #resultNav{gap:9px}
+    .result-nav-title{font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.3;font-weight:700;color:#17252b;margin:3px 5px 16px}
+    .result-nav-btn{min-height:46px;padding:12px 13px;gap:12px;background:#f8f8f5;border:1px solid #e1e5e1;border-radius:3px;color:#405159!important;opacity:1!important;font-family:Manrope,Arial,sans-serif;font-size:14px;font-weight:650;line-height:1.35;text-align:left}
+    .result-nav-btn span:first-child{flex:0 0 24px;width:24px;color:#526b75;font-size:18px;font-weight:700;opacity:1}
+    .result-nav-btn:hover{background:#edf7fa!important;border-color:#78c7df!important;color:#17252b!important}
+    .result-nav-btn.active,.result-nav-btn.active:hover{background:#17252b!important;border-color:#17252b!important;color:#fff!important}
+    .result-nav-btn.active span:first-child{color:#78c7df}
+    .result-nav-btn:focus-visible{outline:2px solid #328aa7;outline-offset:2px}
+    .result-nav-btn:disabled{opacity:1!important;color:#68777d!important;background:#f4f5f2!important;border-color:#e1e5e1!important;cursor:not-allowed}
+    .result-nav-btn:disabled span:first-child{color:#71838a!important}
+    @media(max-width:650px){.result-nav-title{font-size:18px}.result-nav-btn{min-height:44px;font-size:13px}}
 
     /* Use the exact corporate typography pairing: Manrope + Georgia */
     html,body,button,input,select,textarea{font-family:Manrope,Arial,sans-serif}
