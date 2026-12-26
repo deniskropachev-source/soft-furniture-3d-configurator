@@ -514,6 +514,7 @@
             <button class="btn secondary result-action-wide" id="shareConfig" type="button">Скопировать ссылку</button>
             <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
             <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
+            <button class="btn primary result-action-wide" id="returnToHugge" type="button" hidden>Передать конфигурацию на сайт HuggeMebel ↗</button>
           </div>
           <p class="fineprint">Файлы формируются в браузере.</p>
         </div>
@@ -1579,6 +1580,24 @@
     syncDimensionRangeLimits();
     refresh();
   }
+  function getHuggeReturnTarget(){
+    try{
+      const raw=new URLSearchParams(location.search).get("returnUrl");
+      if(!raw)return null;
+      const target=new URL(raw);
+      const allowedOrigin="https://deniskropachev-source.github.io";
+      if(target.origin!==allowedOrigin||target.pathname!=="/huggemebel-website/product.html")return null;
+      return target;
+    }catch(_){return null;}
+  }
+  function returnConfigToHugge(){
+    const target=getHuggeReturnTarget();
+    if(!target){toastMsg("Возврат на сайт не настроен для этой сессии");return;}
+    if(!window.opener||window.opener.closed){toastMsg("Откройте конфигуратор по ссылке с сайта HuggeMebel");return;}
+    const payload={type:"HUGGEMEBEL_CONFIG_V1",productPage:target.href,config:configObject()};
+    window.opener.postMessage(payload,target.origin);
+    toastMsg("Конфигурация передана на сайт HuggeMebel");
+  }
   async function shareConfig() {
     const config=configObject();
     const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(config))));
@@ -1755,6 +1774,11 @@
   document.getElementById("saveConfig").addEventListener("click",()=>runButtonAction(saveConfig,"Сохранение конфигурации"));
   document.getElementById("makeOrderCard").addEventListener("click",()=>runButtonAction(makeOrderCard,"Формирование карточки заказа"));
   document.getElementById("shareConfig").addEventListener("click",()=>runButtonAction(shareConfig,"Копирование ссылки"));
+  const huggeReturnButton=document.getElementById("returnToHugge");
+  if(huggeReturnButton){
+    huggeReturnButton.hidden=!getHuggeReturnTarget();
+    huggeReturnButton.addEventListener("click",()=>runButtonAction(returnConfigToHugge,"Передача конфигурации"));
+  }
   document.getElementById("categoryPicker").addEventListener("click",e=>{
     const tab=e.target.closest(".category-tab");if(!tab)return;
     const category=tab.dataset.category;if(category===state.category)return;
