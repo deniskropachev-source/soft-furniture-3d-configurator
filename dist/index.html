@@ -22,7 +22,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="97">
+  <meta name="app-build-version" content="98">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -321,6 +321,37 @@
       .photo-footer { align-items:stretch; flex-direction:column; }
       .photo-footer .btn { width:100%; }
     }
+
+    /* HuggeMebel visual identity */
+    :root{color-scheme:light;--bg:#f4f3ef;--panel:#fff;--panel-2:#f8f8f5;--line:#d9dedb;--text:#17252b;--muted:#758087;--blue:#78c7df;--blue-dark:#26383e;--green:#477d68;--warning:#ad8050;--radius:4px;font-family:Manrope,Arial,sans-serif}
+    body{background:#f4f3ef;color:#17252b;font-family:Manrope,Arial,sans-serif}
+    .topbar{background:#f4f3ef;color:#17252b;border-bottom:1px solid #d9dedb;min-height:82px;padding:0 clamp(16px,4vw,56px)}
+    .brand{gap:13px}.brand-mark{background:#17252b;color:#78c7df;border:0;border-radius:2px;width:42px;height:42px}
+    .brand-name{font-family:Georgia,"Times New Roman",serif;font-size:19px;letter-spacing:-.025em;font-weight:600;color:#17252b}
+    .brand-sub{font-size:11px;color:#758087;letter-spacing:.02em}
+    .steps{gap:4px}.step{color:#758087;border-radius:2px;font-weight:700}.step.active{background:#17252b;color:#fff;border-color:#17252b}
+    .icon-button{border:1px solid #d9dedb;background:transparent;color:#26383e;border-radius:2px}
+    .icon-button:hover,.category-tab:hover,.model-option:hover,.result-nav-btn:hover{border-color:#78c7df;background:#edf7fa;color:#17252b}
+    .page{max-width:1500px;padding:28px clamp(14px,3vw,42px) 48px}
+    .heading{border-bottom:1px solid #d9dedb;padding-bottom:20px;margin-bottom:22px}
+    .eyebrow{color:#758087;letter-spacing:.14em;text-transform:uppercase;font-size:10px;font-weight:800}
+    h1,h2,.section-head h2{color:#17252b}h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.035em}
+    .intro,.range-note,.range-scale,.brand-sub,.section-head small{color:#758087}
+    .workspace{gap:18px}.panel{background:#fff;border:1px solid #d9dedb;border-radius:3px;box-shadow:0 10px 30px rgba(23,37,43,.045)}
+    .controls{background:#fff}.viewer{background:#eceeea;border:1px solid #d9dedb;border-radius:3px}
+    .category-tab,.model-dropdown-trigger,.model-option,.result-nav-btn{border-radius:2px}
+    .category-tab{border-color:#d9dedb;background:#f8f8f5;color:#52636a}.category-tab.active{background:#17252b;color:#fff;border-color:#17252b}
+    .model-dropdown-trigger{background:#f8f8f5;border-color:#d9dedb;color:#17252b}
+    .model-option{background:#fff;border-color:#e2e6e2;color:#17252b}.model-option.selected{background:#edf7fa;border-color:#78c7df}
+    .control-block,.section-head{border-color:#e4e7e3}.value{color:#17252b;background:#edf7fa;border:1px solid #d7eaf0;border-radius:2px}
+    input[type=range]{accent-color:#26383e}
+    .btn,.primary-btn,.button-primary{background:#17252b;color:#fff;border:1px solid #17252b;border-radius:2px}
+    .btn:hover,.primary-btn:hover{background:#26383e}.btn.secondary,.secondary-btn{background:#fff;color:#17252b;border:1px solid #d9dedb}
+    .result-nav-btn.active{background:#17252b;color:#fff;border-color:#17252b}
+    .summary,.summary-card,.result-card{background:#f8f8f5;border-color:#d9dedb}.price,.price-value{color:#17252b}
+    .site-back{display:inline-flex;align-items:center;gap:8px;color:#52636a;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.site-back:hover{color:#17252b}
+    @media(max-width:900px){.topbar{flex-wrap:wrap;padding:12px 16px;gap:10px}.brand{min-width:0}.steps{order:3;width:100%;justify-content:center;overflow:auto}.site-back{font-size:11px}}
+    @media(max-width:560px){.brand-name{font-size:16px}.brand-sub{font-size:10px}.top-actions{margin-left:auto}.step{padding:9px 10px;font-size:11px}}
   </style>
 </head>
 <body>
@@ -332,7 +363,7 @@
           <path d="M5 18v2m14-2v2M8.2 13h7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
       </div>
-      <div><div class="brand-name">SOFT FURNITURE AI</div><div class="brand-sub">Клиентский конфигуратор</div></div>
+      <div><div class="brand-name">hugge<span style="font-weight:400;color:#758087">mebel</span></div><div class="brand-sub">3D-конфигуратор мебели</div></div>
     </div>
     <nav class="steps" aria-label="Этапы конфигурации">
       <div class="step active">Модель</div>
@@ -341,6 +372,7 @@
       <div class="step">Результат</div>
     </nav>
     <div class="top-actions">
+      <a class="site-back" href="https://deniskropachev-source.github.io/huggemebel-website/index.html">На сайт ↗</a>
       <button class="icon-button" id="resetTop" type="button" aria-label="Сбросить настройки">Сбросить</button>
       <button class="icon-button" id="helpBtn" type="button" aria-label="Справка">?</button>
     </div>
