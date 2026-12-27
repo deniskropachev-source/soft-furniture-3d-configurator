@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="115">
+  <meta name="app-build-version" content="116">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1898,9 +1898,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       const manifest=await response.json();
       const asset=(manifest.models||[]).find(item=>item.id===assetId);
       if(!asset)throw new Error("Модель "+assetId+" отсутствует в каталоге.");
+      if(!asset.obj)throw new Error("Для модели "+asset.name+" ещё не опубликован OBJ-файл из КОМПАС-3D.");
       const validation=validateOBJAssetDescriptor(asset);
       if(!validation.valid)throw new Error(validation.errors.join(" "));
-      if(!asset.obj)throw new Error("Для модели "+asset.name+" ещё не опубликован OBJ-файл из КОМПАС-3D.");
       const url=new URL(asset.obj,location.href);
       if(url.origin!==location.origin)throw new Error("OBJ должен находиться на том же сайте, что и каталог моделей.");
       const objResponse=await fetch(url.href,{cache:"no-cache"});
