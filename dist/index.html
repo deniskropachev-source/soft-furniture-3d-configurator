@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="122">
+  <meta name="app-build-version" content="123">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -662,7 +662,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   ];
   const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
   let fabrics = fabricsByType[0];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},pendingPublishedAssetId:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -1432,7 +1432,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     return {depth:Math.max(0,state.depth-165),width:seatWidth,height:450};
   }
   function configObject() {
-    return {schemaVersion:1,source:state.photoMode?"photo":"catalog",product:{category:state.category,id:state.photoMode?"PHOTO":catalog[state.category].models[state.model].id,name:state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»"},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),seatingDepth:seatingDimensions().depth,seatingWidth:seatingDimensions().width,seatHeight:seatingDimensions().height,unit:"mm"},
+    return {schemaVersion:1,source:state.publishedAsset?"kompas-obj":(state.photoMode?"photo":"catalog"),asset:state.publishedAsset?{id:state.publishedAsset.id,selectedModules:{...state.selectedModules}}:null,product:{category:state.category,id:state.publishedAsset?state.publishedAsset.id:(state.photoMode?"PHOTO":catalog[state.category].models[state.model].id),name:state.publishedAsset?state.publishedAsset.name:(state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»")},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),seatingDepth:seatingDimensions().depth,seatingWidth:seatingDimensions().width,seatHeight:seatingDimensions().height,unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name,supports:supportVariants[state.support].name,supportHeight:supportHeights[state.supportHeight].name},
       upholstery:{name:fabrics[state.fabric].name,material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
   }
@@ -1673,6 +1673,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function loadSavedConfig() {
     try {
       const saved=JSON.parse(localStorage.getItem("soft-furniture-config-v1")||"null");
+      if(saved?.source==="kompas-obj"&&saved.asset?.id){state.selectedModules=saved.asset.selectedModules||{};state.pendingPublishedAssetId=saved.asset.id;}
       if(!saved||saved.schemaVersion!==1||!saved.dimensions) return;
       const width=Number(saved.dimensions.width),depth=Number(saved.dimensions.depth);
       if(saved.product?.category&&catalog[saved.product.category])state.category=saved.product.category;
@@ -1972,7 +1973,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   if(!loadSharedConfig()&&!loadHuggeProduct())loadSavedConfig();
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
-  const publishedAssetId=new URLSearchParams(location.search).get("asset");
+  const publishedAssetId=new URLSearchParams(location.search).get("asset")||state.pendingPublishedAssetId;
   if(publishedAssetId)loadPublishedOBJAsset(publishedAssetId);
   if(Number.isInteger(savedStep)&&stepActions[savedStep])stepActions[savedStep](true);
   try {
