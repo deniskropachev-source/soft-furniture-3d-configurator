@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="112">
+  <meta name="app-build-version" content="113">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -584,6 +584,7 @@
 
 <script type="module">
   import * as THREE from "https://esm.sh/three@0.170.0";
+import {parseKompasOBJ} from "../src/obj-import.js?v=1";
 import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachmentPoints} from "https://deniskropachev-source.github.io/huggemebel-website/nord-model.js?v=10";
 (() => {
   const HEIGHT = 850;
@@ -1825,38 +1826,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRender();});
 
   function parsePhotoObj(text, knownWidth) {
-    const vertices=[],faces=[];
-    for(const raw of text.split(/\r?\n/)) {
-      const line=raw.trim();
-      if(!line||line[0]==="#") continue;
-      const parts=line.split(/\s+/);
-      if(parts[0]==="v"&&parts.length>=4) {
-        const vertex=parts.slice(1,4).map(Number);
-        if(vertex.every(Number.isFinite)) vertices.push(vertex);
-      } else if(parts[0]==="f"&&parts.length>=4) {
-        const face=parts.slice(1).map(token=>{
-          const index=Number(token.split("/")[0]);
-          return index<0?vertices.length+index:index-1;
-        }).filter(index=>Number.isInteger(index)&&index>=0&&index<vertices.length);
-        if(face.length>=3) faces.push(face);
-      }
-      if(vertices.length>100000||faces.length>100000) throw new Error("too-large");
-    }
-    if(vertices.length<4||faces.length<4) throw new Error("invalid-obj");
-    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-    for(const vertex of vertices) for(let axis=0;axis<3;axis++) {
-      if(vertex[axis]<min[axis])min[axis]=vertex[axis];
-      if(vertex[axis]>max[axis])max[axis]=vertex[axis];
-    }
-    const span=max.map((value,axis)=>value-min[axis]);
-    if(span.some(value=>!Number.isFinite(value)||value<=1e-6)) throw new Error("flat-obj");
-    const scale=knownWidth/span[0],centerX=(min[0]+max[0])/2,centerY=(min[1]+max[1])/2;
-    const scaledVertices=vertices.map(([x,y,z])=>[(x-centerX)*scale,(y-centerY)*scale,(z-min[2])*scale]);
+    const imported=parseKompasOBJ(text,{knownWidthMm:knownWidth,unitScaleToMm:1});
     const fabric=fabrics[state.fabric];
-    return {
-      meshes:[{name:"Модель_по_фото",v:scaledVertices,faces,color:fabric.color,topColor:fabric.light}],
-      dimensions:{width:Math.round(knownWidth),depth:Math.round(span[1]*scale),height:Math.round(span[2]*scale)}
-    };
+    return {meshes:imported.meshes.map(mesh=>({...mesh,color:fabric.color,topColor:fabric.light})),dimensions:imported.dimensions,sourceUnits:imported.units,materialGroups:imported.materialGroups};
   }
 
   const photoBackdrop=document.getElementById("photoBackdrop");
