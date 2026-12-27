@@ -25,6 +25,16 @@ function validLead(x){
 async function pushBitrix(env,lead){
   if(!env.BITRIX_WEBHOOK_URL)return {status:"pending-portal-setup"};
   const base=env.BITRIX_WEBHOOK_URL.replace(/\/$/,"")+"/crm.deal.add.json";
+  let contactId=null;
+  if(lead.customer&&(lead.customer.name||lead.customer.phone||lead.customer.email)){
+    const contactFields={NAME:lead.customer.name||"Клиент сайта"};
+    if(lead.customer.phone)contactFields.PHONE=[{VALUE:lead.customer.phone,VALUE_TYPE:"WORK"}];
+    if(lead.customer.email)contactFields.EMAIL=[{VALUE:lead.customer.email,VALUE_TYPE:"WORK"}];
+    const contactResponse=await fetch(env.BITRIX_WEBHOOK_URL.replace(/\/$/,"")+"/crm.contact.add.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:contactFields})});
+    const contactResult=await contactResponse.json();
+    if(!contactResponse.ok||contactResult.error)throw new Error(contactResult.error_description||contactResult.error||"Bitrix24 contact creation failed");
+    contactId=contactResult.result;
+  }
   const fields={
     TITLE:"Заявка с конфигуратора: "+lead.product.name+" ["+lead.configurationId+"]",
     COMMENTS:[
@@ -34,15 +44,13 @@ async function pushBitrix(env,lead){
       "Модули: "+JSON.stringify(lead.modules),
       "Обивка: "+JSON.stringify(lead.upholstery),
       "Конфигурация: "+lead.configuratorUrl
-    ].join("\n")
+    ].join("\\n")
   };
-  if(lead.customer?.name)fields.CONTACT_NAME=lead.customer.name;
-  if(lead.customer?.phone)fields.PHONE=[{VALUE:lead.customer.phone,VALUE_TYPE:"WORK"}];
-  if(lead.customer?.email)fields.EMAIL=[{VALUE:lead.customer.email,VALUE_TYPE:"WORK"}];
+  if(contactId)fields.CONTACT_ID=contactId;
   const response=await fetch(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields})});
   const result=await response.json();
   if(!response.ok||result.error)throw new Error(result.error_description||result.error||"Bitrix24 request failed");
-  return {status:"created",dealId:result.result};
+  return {status:"created",dealId:result.result,contactId};
 }
 export default {
  async fetch(request,env){
