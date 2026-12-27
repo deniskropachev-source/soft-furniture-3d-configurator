@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="120">
+  <meta name="app-build-version" content="121">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1901,12 +1901,12 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       if(!asset||!asset.obj)throw new Error("Для модели "+assetId+" ещё не опубликован OBJ из КОМПАС-3D.");
       const validation=validateOBJAssetDescriptor(asset);
       if(!validation.valid)throw new Error(validation.errors.join(" "));
-      const loadObj=async path=>{
+      const loadObj=async (path,descriptor=asset)=>{
         const url=new URL(path,location.href);
         if(url.origin!==location.origin)throw new Error("Файлы модели должны находиться на этом сайте.");
         const res=await fetch(url.href,{cache:"no-cache"});
         if(!res.ok)throw new Error("Не удалось загрузить файл "+path);
-        return parseKompasOBJ(await res.text(),{knownWidthMm:asset.widthMm||null,unitScaleToMm:asset.unitScaleToMm||1});
+        return parseKompasOBJ(await res.text(),{knownWidthMm:descriptor.widthMm||null,unitScaleToMm:descriptor.unitScaleToMm||1});
       };
       const base=await loadObj(asset.obj);
       let meshes=base.meshes;
@@ -1916,7 +1916,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
         const module=list.find(x=>x.id===choice);
         if(!module)continue;
         if(!module.obj)throw new Error("Для модуля "+choice+" не опубликован OBJ.");
-        const parsed=await loadObj(module.obj);
+        const parsed=await loadObj(module.obj,module);
         meshes=meshes.concat(parsed.meshes.map(m=>({...m,name:kind+"_"+m.name})));
       }
       state.publishedAsset=asset;
