@@ -28,7 +28,7 @@ export function parseKompasOBJ(source,{knownWidthMm=null,unitScaleToMm=1,maxVert
  const scale=knownWidthMm?knownWidthMm/(span[0]*unitScaleToMm):unitScaleToMm;
  const cx=(min[0]+max[0])/2,cy=(min[1]+max[1])/2,cz=(min[2]+max[2])/2;
  const meshes=[...groups.values()].map(g=>({...g,v:vertices.map(([x,y,z])=>[(x-cx)*scale,(z-cz)*scale,(y-min[1])*scale])}));
- return {meshes,dimensions:{width:Math.round(span[0]*scale),depth:Math.round(span[2]*scale),height:Math.round(span[1]*scale)},sourceBounds:{min,max},units:"mm",scaleToMm:scale,materialGroups:groups.size};
+ return {meshes,dimensions:{width:Math.round(span[0]*scale),depth:Math.round(span[1]*scale),height:Math.round(span[2]*scale)},sourceBounds:{min,max},units:"mm",scaleToMm:scale,materialGroups:groups.size};
 }
 export function validateOBJAssetDescriptor(asset){
  const errors=[];if(!asset||typeof asset!=="object")return {valid:false,errors:["Asset descriptor is missing."]};
