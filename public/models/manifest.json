@@ -17,9 +17,80 @@
       "obj": null,
       "mtl": null,
       "modules": {
-        "back": [],
-        "armrests": [],
-        "seats": []
+        "back": [
+          {
+            "id": "NORD-BACK-01",
+            "name": "Спинка — вариант 1",
+            "obj": "/models/HM-NORD/modules/back-01.obj",
+            "widthMm": 1700,
+            "unitScaleToMm": 1,
+            "positionMm": {
+              "x": 0,
+              "y": -285,
+              "z": 430
+            },
+            "rotationDeg": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ],
+        "armrests": [
+          {
+            "id": "NORD-ARM-01",
+            "name": "Подлокотник — вариант 1",
+            "obj": "/models/HM-NORD/modules/arm-01.obj",
+            "widthMm": 160,
+            "unitScaleToMm": 1,
+            "positionMm": {
+              "x": -920,
+              "y": 0,
+              "z": 245
+            },
+            "rotationDeg": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "id": "NORD-ARM-02",
+            "name": "Подлокотник — вариант 2",
+            "obj": "/models/HM-NORD/modules/arm-02.obj",
+            "widthMm": 160,
+            "unitScaleToMm": 1,
+            "positionMm": {
+              "x": 920,
+              "y": 0,
+              "z": 245
+            },
+            "rotationDeg": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ],
+        "seats": [
+          {
+            "id": "NORD-SEAT-01",
+            "name": "Сиденье — вариант 1",
+            "obj": "/models/HM-NORD/modules/seat-01.obj",
+            "widthMm": 1640,
+            "unitScaleToMm": 1,
+            "positionMm": {
+              "x": 0,
+              "y": 0,
+              "z": 230
+            },
+            "rotationDeg": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ]
       },
       "widthMm": 2000,
       "unitScaleToMm": 1,
