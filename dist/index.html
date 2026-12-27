@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="119">
+  <meta name="app-build-version" content="120">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1924,6 +1924,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       state.photoMode=false;
       state.width=base.dimensions.width;state.depth=base.dimensions.depth;state.height=base.dimensions.height;
       refresh();
+      renderPublishedModuleSelectors();
       document.getElementById("mainProductTitle").textContent=asset.name;
       toastMsg("Загружена OBJ-модель КОМПАС-3D: "+asset.name);
       return true;
@@ -1933,6 +1934,31 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     }
   }
 
+  function renderPublishedModuleSelectors(){
+    const asset=state.publishedAsset;
+    let host=document.getElementById("publishedModuleSelectors");
+    if(!host){host=document.createElement("section");host.id="publishedModuleSelectors";host.className="control-block";const controls=document.querySelector(".controls");if(!controls)return;controls.appendChild(host);}
+    if(!asset){host.hidden=true;host.innerHTML="";return;}
+    const groups=asset.modules||{};
+    const labels={back:"Спинка",armrests:"Подлокотники",seats:"Сиденье"};
+    const html=Object.entries(labels).filter(([key])=>Array.isArray(groups[key])&&groups[key].length).map(([key,label])=>{
+      const options=groups[key].map(item=>'<option value="'+String(item.id).replace(/["&<>]/g,c=>({"&":"&amp;",'"':"&quot;","<":"&lt;",">":"&gt;"}[c]))+'">'+String(item.name||item.id).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>').join("");
+      return '<label class="published-module-field" style="display:block;margin:10px 0;font-size:13px">'+label+'<select data-published-module="'+key+'" style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--panel,#fff);color:inherit">'+options+'</select></label>';
+    }).join("");
+    host.innerHTML='<div class="section-head"><h2>Конструктивные модули</h2><small>OBJ из КОМПАС-3D</small></div>'+(html||'<p>Для этой модели пока нет опубликованных сменных модулей.</p>');
+    host.hidden=false;
+    host.querySelectorAll("select[data-published-module]").forEach(select=>{const key=select.dataset.publishedModule;select.value=state.selectedModules[key]||groups[key][0].id;});
+  }
+  async function changePublishedModule(kind,id){
+    if(!state.publishedAsset)return;
+    state.selectedModules={...state.selectedModules,[kind]:id};
+    await loadPublishedOBJAsset(state.publishedAsset.id);
+    renderPublishedModuleSelectors();
+  }
+  document.addEventListener("change",event=>{
+    const select=event.target.closest("select[data-published-module]");
+    if(select)changePublishedModule(select.dataset.publishedModule,select.value);
+  });
   if(!loadSharedConfig()&&!loadHuggeProduct())loadSavedConfig();
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
