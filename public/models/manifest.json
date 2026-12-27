@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "sourceSystem": "KOMPAS-3D",
+  "exchangeFormat": "OBJ",
+  "units": "millimeters",
+  "coordinateConvention": {
+    "width": "X",
+    "depth": "Y",
+    "height": "Z"
+  },
+  "models": [
+    {
+      "id": "HM-NORD",
+      "name": "Nord",
+      "category": "sofa-straight",
+      "status": "awaiting-kompas-obj",
+      "obj": null,
+      "mtl": null,
+      "modules": {
+        "back": [],
+        "armrests": [],
+        "seats": []
+      }
+    }
+  ],
+  "notes": [
+    "Each product and interchangeable module must be exported from KOMPAS-3D as a separate OBJ asset.",
+    "Do not generate production drawings or engineering documentation in the website or configurator.",
+    "An OBJ asset must be supplied before it can be registered as a published model."
+  ]
+}
