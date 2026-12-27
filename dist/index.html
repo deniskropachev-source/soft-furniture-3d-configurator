@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="100">
+  <meta name="app-build-version" content="101">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -594,7 +594,7 @@
  {id:"SF-02",name:"Комфорт",sub:"мягкая спинка · 2200 мм",width:2200,depth:1000,back:3,arm:2,seat:2},
  {id:"SF-03",name:"Компакт",sub:"лаконичный · 1800 мм",width:1800,depth:800,back:1,arm:1,seat:0},
  {id:"SF-04",name:"Классик",sub:"высокая спинка · 2400 мм",width:2400,depth:1000,back:2,arm:0,seat:2},
- {id:"SF-05",name:"Лофт",sub:"наклонная спинка · 2000 мм",width:2000,depth:900,back:4,arm:3,seat:3}]},
+ {id:"SF-05",name:"Лофт",sub:"наклонная спинка · 2000 мм",width:2000,depth:900,back:4,arm:3,seat:3},{id:"HM-NORD",name:"Nord",sub:"HuggeMebel · 2000 мм",width:2000,depth:800,fixedHeight:800,back:0,arm:1,seat:0}]},
  chairs:{label:"Кресла",singular:"Кресло",models:[
  {id:"CH-01",name:"Акцент",sub:"компактное · 900 мм",width:900,depth:900,back:0,arm:0,seat:0},
  {id:"CH-02",name:"Релакс",sub:"широкие подлокотники · 1050 мм",width:1050,depth:1000,back:2,arm:2,seat:0},
@@ -1904,7 +1904,8 @@
       updatePhotoImportState();
     }
   });
-  if(!loadSharedConfig())loadSavedConfig();
+  function loadHuggeProduct(){const q=new URLSearchParams(location.search);if(q.get("source")!=="huggemebel"||q.get("category")!=="sofa-straight"||q.get("model")!=="1")return false;const m=catalog.sofas.models.findIndex(x=>x.id==="HM-NORD");if(m<0)return false;const item=catalog.sofas.models[m];state.category="sofas";state.model=m;state.width=Number(q.get("widthMm"))||item.width;state.depth=Number(q.get("depthMm"))||item.depth;state.back=item.back;state.arm=item.arm;state.seat=item.seat;state.height=item.fixedHeight;const color=q.get("fabricColor")?.toLowerCase();if(color){const f=fabrics.findIndex(x=>x.color.toLowerCase()===color);if(f>=0)state.fabric=f;}syncDimensionRangeLimits();document.querySelector(".site-back").href="https://deniskropachev-source.github.io/huggemebel-website/divany/nord/";return true;}
+  if(!loadSharedConfig()&&!loadHuggeProduct())loadSavedConfig();
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
   if(Number.isInteger(savedStep)&&stepActions[savedStep])stepActions[savedStep](true);
