@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="117">
+  <meta name="app-build-version" content="118">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -690,7 +690,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function colorMaterial(color,upholstery=false){
     return new THREE.MeshStandardMaterial({color:color||"#777777",roughness:upholstery?.88:.58,metalness:upholstery?0:.18});
   }
-  function isSharedNord(){return !state.photoMode&&catalog[state.category].models[state.model].id==="HM-NORD"&&state.support===0&&state.supportHeight===1;}
+  function isSharedNord(){return !state.photoMode&&!state.publishedAsset&&catalog[state.category].models[state.model].id==="HM-NORD"&&state.support===0&&state.supportHeight===1;}
   function checkNordCompatibility(){if(!isSharedNord())return {valid:true,issues:[],checks:{}};return inspectNordGeometry({width:state.width,depth:state.depth,back:state.back,arm:state.arm,seat:state.seat});}
   function sharedNord(){const result=createNordModel({width:state.width,depth:state.depth,color:fabrics[state.fabric].color,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),back:state.back,arm:state.arm,seat:state.seat});const group=new THREE.Group();group.rotation.x=Math.PI/2;group.scale.setScalar(1000);group.add(result.sofa);group.updateMatrixWorld(true);return group;}
   function disposeNordGroup(group){const gs=new Set(),ms=new Set(),ts=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){ms.add(m);if(m.map)ts.add(m.map);if(m.bumpMap)ts.add(m.bumpMap);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
@@ -1539,7 +1539,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     setTimeout(()=>a.remove(),1000);
   }
   function exportObj() {
-    const meshes=isSharedNord()?nordExportMeshes():buildMeshes(),base=isSharedNord()?"Nord":"soft-furniture-SF-01";
+    const meshes=isSharedNord()?nordExportMeshes():buildMeshes(),base=state.publishedAsset?(state.publishedAsset.id||"KOMPAS-model"):(isSharedNord()?"Nord":"soft-furniture-SF-01");
     let out="# Soft Furniture AI configurator\n# Units: millimeters\nmtllib "+base+".mtl\n";
     let offset=1;
     meshes.forEach(mesh=>{
