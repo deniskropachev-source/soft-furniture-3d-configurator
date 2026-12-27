@@ -27,7 +27,7 @@ export function parseKompasOBJ(source,{knownWidthMm=null,unitScaleToMm=1,maxVert
  const span=max.map((v,i)=>v-min[i]);if(span.some(v=>!Number.isFinite(v)||v<=1e-8))throw new Error("flat-obj");
  const scale=knownWidthMm?knownWidthMm/(span[0]*unitScaleToMm):unitScaleToMm;
  const cx=(min[0]+max[0])/2,cy=(min[1]+max[1])/2,cz=(min[2]+max[2])/2;
- const meshes=[...groups.values()].map(g=>({...g,v:vertices.map(([x,y,z])=>[(x-cx)*scale,(z-cz)*scale,(y-min[1])*scale])}));
+ const meshes=[...groups.values()].map(g=>({...g,v:vertices.map(([x,y,z])=>[(x-cx)*scale,(y-cy)*scale,(z-min[2])*scale])}));
  return {meshes,dimensions:{width:Math.round(span[0]*scale),depth:Math.round(span[1]*scale),height:Math.round(span[2]*scale)},sourceBounds:{min,max},units:"mm",scaleToMm:scale,materialGroups:groups.size};
 }
 export function validateOBJAssetDescriptor(asset){
