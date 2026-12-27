@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="116">
+  <meta name="app-build-version" content="117">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -662,7 +662,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   ];
   const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
   let fabrics = fabricsByType[0];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},publishedMeshes:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const canvas = document.getElementById("sofaCanvas");
   const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -697,7 +697,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function nordExportMeshes(){const group=sharedNord(),parts=[];group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,idx=o.geometry.index,v=[],faces=[];for(let i=0;i<p.count;i++){const a=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);v.push([a.x,a.y,a.z]);}for(let i=0;i<(idx?idx.count:p.count);i+=3)faces.push([0,1,2].map(j=>idx?idx.getX(i+j):i+j));parts.push({name:o.material.map?"Опора":"Обивка",v,faces,color:"#777777"});});disposeNordGroup(group);return parts;}
   function buildThreeModel(){
     const meshes=isSharedNord()?[]:buildMeshes();
-    const signature=JSON.stringify([state.category,state.model,state.width,state.depth,state.height,state.back,state.arm,state.seat,state.support,state.supportHeight,state.fabricType,state.fabric,state.photoMode,meshes.length]);
+    const signature=JSON.stringify([state.category,state.model,state.width,state.depth,state.height,state.back,state.arm,state.seat,state.support,state.supportHeight,state.fabricType,state.fabric,state.photoMode,state.publishedAsset?.id||null,meshes.length]);
     if(signature===threeModelSignature)return;
     threeModelSignature=signature;
     while(modelRoot.children.length){const child=modelRoot.children[0];modelRoot.remove(child);disposeNordGroup(child);}
@@ -1030,6 +1030,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     return [[-1,0],[1,0],[1,base],...Array.from({length:15},(_,i)=>{const a=Math.PI*(i+1)/16;return [Math.cos(a),base+(1-base)*Math.sin(a)];}),[-1,base]];
   }
   function buildMeshes() {
+    if (state.publishedAsset && state.publishedMeshes) return state.publishedMeshes;
     if (state.photoMode && state.photoMeshes) return state.photoMeshes;
     const meshes=[], W=state.width, D=state.depth, back=backVariants[state.back], seat=seatVariants[state.seat];
     const baseModel=catalog[state.category].models[state.model];
@@ -1897,28 +1898,41 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       if(!response.ok)throw new Error("Не удалось загрузить каталог 3D-моделей.");
       const manifest=await response.json();
       const asset=(manifest.models||[]).find(item=>item.id===assetId);
-      if(!asset)throw new Error("Модель "+assetId+" отсутствует в каталоге.");
-      if(!asset.obj)throw new Error("Для модели "+asset.name+" ещё не опубликован OBJ-файл из КОМПАС-3D.");
+      if(!asset||!asset.obj)throw new Error("Для модели "+assetId+" ещё не опубликован OBJ из КОМПАС-3D.");
       const validation=validateOBJAssetDescriptor(asset);
       if(!validation.valid)throw new Error(validation.errors.join(" "));
-      const url=new URL(asset.obj,location.href);
-      if(url.origin!==location.origin)throw new Error("OBJ должен находиться на том же сайте, что и каталог моделей.");
-      const objResponse=await fetch(url.href,{cache:"no-cache"});
-      if(!objResponse.ok)throw new Error("Не удалось получить OBJ-файл модели.");
-      const parsed=parseKompasOBJ(await objResponse.text(),{knownWidthMm:asset.widthMm||null,unitScaleToMm:asset.unitScaleToMm||1});
-      state.photoMeshes=parsed.meshes;
-      state.photoDims=parsed.dimensions;
-      state.photoMode=true;
+      const loadObj=async path=>{
+        const url=new URL(path,location.href);
+        if(url.origin!==location.origin)throw new Error("Файлы модели должны находиться на этом сайте.");
+        const res=await fetch(url.href,{cache:"no-cache"});
+        if(!res.ok)throw new Error("Не удалось загрузить файл "+path);
+        return parseKompasOBJ(await res.text(),{knownWidthMm:asset.widthMm||null,unitScaleToMm:asset.unitScaleToMm||1});
+      };
+      const base=await loadObj(asset.obj);
+      let meshes=base.meshes;
+      const moduleGroups=asset.modules||{};
+      for(const [kind,choice] of Object.entries(state.selectedModules||{})){
+        const list=moduleGroups[kind]||[];
+        const module=list.find(x=>x.id===choice);
+        if(!module)continue;
+        if(!module.obj)throw new Error("Для модуля "+choice+" не опубликован OBJ.");
+        const parsed=await loadObj(module.obj);
+        meshes=meshes.concat(parsed.meshes.map(m=>({...m,name:kind+"_"+m.name})));
+      }
+      state.publishedAsset=asset;
+      state.publishedMeshes=meshes;
+      state.photoMode=false;
+      state.width=base.dimensions.width;state.depth=base.dimensions.depth;state.height=base.dimensions.height;
       refresh();
       document.getElementById("mainProductTitle").textContent=asset.name;
-      toastMsg("Загружена модель из каталога КОМПАС-3D: "+asset.name);
+      toastMsg("Загружена OBJ-модель КОМПАС-3D: "+asset.name);
       return true;
     }catch(error){
       if(status){status.textContent=error.message;status.className="photo-status error";}
-      toastMsg(error.message);
-      return false;
+      toastMsg(error.message);return false;
     }
   }
+
   if(!loadSharedConfig()&&!loadHuggeProduct())loadSavedConfig();
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
