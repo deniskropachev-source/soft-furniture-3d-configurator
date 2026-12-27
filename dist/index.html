@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="103">
+  <meta name="app-build-version" content="104">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -686,7 +686,7 @@ import {createNordModel} from "https://deniskropachev-source.github.io/huggemebe
     return new THREE.MeshStandardMaterial({color:color||"#777777",roughness:upholstery?.88:.58,metalness:upholstery?0:.18});
   }
   function isSharedNord(){return !state.photoMode&&catalog[state.category].models[state.model].id==="HM-NORD"&&state.back===0&&state.arm===1&&state.seat===0&&state.support===0&&state.supportHeight===1;}
-  function sharedNord(){const result=createNordModel({width:state.width,depth:state.depth,color:fabrics[state.fabric].color,maxAnisotropy:renderer.capabilities.getMaxAnisotropy()});const group=new THREE.Group();group.rotation.x=Math.PI/2;group.scale.setScalar(1000);group.add(result.sofa);group.updateMatrixWorld(true);return group;}
+  function sharedNord(){const result=createNordModel({width:state.width,depth:state.depth,color:fabrics[state.fabric].color,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),back:state.back,arm:state.arm,seat:state.seat});const group=new THREE.Group();group.rotation.x=Math.PI/2;group.scale.setScalar(1000);group.add(result.sofa);group.updateMatrixWorld(true);return group;}
   function disposeNordGroup(group){const gs=new Set(),ms=new Set(),ts=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){ms.add(m);if(m.map)ts.add(m.map);if(m.bumpMap)ts.add(m.bumpMap);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
   function nordExportMeshes(){const group=sharedNord(),parts=[];group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,idx=o.geometry.index,v=[],faces=[];for(let i=0;i<p.count;i++){const a=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);v.push([a.x,a.y,a.z]);}for(let i=0;i<(idx?idx.count:p.count);i+=3)faces.push([0,1,2].map(j=>idx?idx.getX(i+j):i+j));parts.push({name:o.material.map?"Опора":"Обивка",v,faces,color:"#777777"});});disposeNordGroup(group);return parts;}
   function buildThreeModel(){
