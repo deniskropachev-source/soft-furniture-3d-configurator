@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="121">
+  <meta name="app-build-version" content="122">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -1891,7 +1891,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     }
   });
   function loadHuggeProduct(){const q=new URLSearchParams(location.search);if(q.get("source")!=="huggemebel"||q.get("category")!=="sofa-straight"||q.get("model")!=="1")return false;const m=catalog.sofas.models.findIndex(x=>x.id==="HM-NORD");if(m<0)return false;const item=catalog.sofas.models[m];state.category="sofas";state.model=m;state.width=Number(q.get("widthMm"))||item.width;state.depth=Number(q.get("depthMm"))||item.depth;state.back=item.back;state.arm=item.arm;state.seat=item.seat;state.height=item.fixedHeight;const color=q.get("fabricColor")?.toLowerCase();if(color){const f=fabrics.findIndex(x=>x.color.toLowerCase()===color);if(f>=0)state.fabric=f;}syncDimensionRangeLimits();document.querySelector(".site-back").href="https://deniskropachev-source.github.io/huggemebel-website/divany/nord/";return true;}
-  async function loadPublishedOBJAsset(assetId){
+  async async function loadPublishedOBJAsset(assetId){
     const status=document.getElementById("photoStatus");
     try{
       const response=await fetch("./models/manifest.json",{cache:"no-store"});
@@ -1917,7 +1917,17 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
         if(!module)continue;
         if(!module.obj)throw new Error("Для модуля "+choice+" не опубликован OBJ.");
         const parsed=await loadObj(module.obj,module);
-        meshes=meshes.concat(parsed.meshes.map(m=>({...m,name:kind+"_"+m.name})));
+        const position=module.positionMm||{x:0,y:0,z:0};
+        const rotation=module.rotationDeg||{x:0,y:0,z:0};
+        const rx=(rotation.x||0)*Math.PI/180,ry=(rotation.y||0)*Math.PI/180,rz=(rotation.z||0)*Math.PI/180;
+        const transformPoint=point=>{
+          let [x,y,z]=point;
+          let yy=y*Math.cos(rx)-z*Math.sin(rx),zz=y*Math.sin(rx)+z*Math.cos(rx);y=yy;z=zz;
+          let xx=x*Math.cos(ry)+z*Math.sin(ry);zz=-x*Math.sin(ry)+z*Math.cos(ry);x=xx;z=zz;
+          xx=x*Math.cos(rz)-y*Math.sin(rz);yy=x*Math.sin(rz)+y*Math.cos(rz);x=xx;y=yy;
+          return [x+(position.x||0),y+(position.y||0),z+(position.z||0)];
+        };
+        meshes=meshes.concat(parsed.meshes.map(m=>({...m,name:kind+"_"+m.name,v:m.v.map(transformPoint)})));
       }
       state.publishedAsset=asset;
       state.publishedMeshes=meshes;
