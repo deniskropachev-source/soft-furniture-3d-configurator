@@ -20,6 +20,13 @@
         "back": [],
         "armrests": [],
         "seats": []
+      },
+      "widthMm": 2000,
+      "unitScaleToMm": 1,
+      "coordinateConvention": {
+        "x": "width",
+        "y": "depth",
+        "z": "height"
       }
     }
   ],
