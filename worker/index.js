@@ -20,6 +20,9 @@ function validLead(x){
   if(x.dimensions.unit!=="mm")return "Размеры должны быть указаны в миллиметрах.";
   try{const u=new URL(x.configuratorUrl);if(u.protocol!=="https:"||u.hostname!=="deniskropachev-source.github.io")return "Недопустимая ссылка конфигуратора.";}catch{return "Некорректная ссылка конфигуратора.";}
   if(x.customer&&x.customer.consent!==true&&(x.customer.name||x.customer.phone||x.customer.email))return "Для передачи контактных данных требуется согласие.";
+  if(x.customer?.email&&(!String(x.customer.email).includes("@")||String(x.customer.email).length>254))return "Некорректный email.";
+  if(x.customer?.phone&&String(x.customer.phone).length>40)return "Некорректный телефон.";
+  if(JSON.stringify(x).length>65536)return "Заявка превышает допустимый размер.";
   return null;
 }
 async function pushBitrix(env,lead){
@@ -57,8 +60,13 @@ export default {
   const origin=request.headers.get("Origin");
   if(origin&&origin!=="https://deniskropachev-source.github.io")return json({error:"origin_not_allowed"},403);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+  const url=new URL(request.url);
+  if(request.method==="GET"&&url.pathname==="/health")return json({status:"ok",service:"soft-furniture-lead-api"});
+  if(url.pathname!=="/api/v1/configuration-leads")return json({error:"not_found"},404);
   if(request.method!=="POST")return json({error:"method_not_allowed"},405);
   if(!env.DB)return json({error:"database_not_configured"},503);
+  const length=Number(request.headers.get("Content-Length")||0);
+  if(length>65536)return json({error:"payload_too_large"},413);
   let lead;try{lead=await request.json();}catch{return json({error:"invalid_json"},400);}
   const problem=validLead(lead);if(problem)return json({error:"validation_failed",message:problem},400);
   const key=request.headers.get("Idempotency-Key")||lead.configurationId;
@@ -68,7 +76,13 @@ export default {
   let crm={status:"pending-portal-setup"};
   try{crm=await pushBitrix(env,lead);}catch(error){crm={status:"error",message:String(error.message||error).slice(0,300)};}
   const result={accepted:true,configurationId:lead.configurationId,crm};
-  await env.DB.prepare("INSERT INTO leads (idempotency_key,configuration_id,payload_json,response_json,created_at) VALUES (?,?,?,?,?)").bind(key,lead.configurationId,JSON.stringify(lead),JSON.stringify(result),new Date().toISOString()).run();
+  try{
+    await env.DB.prepare("INSERT INTO leads (idempotency_key,configuration_id,payload_json,response_json,created_at) VALUES (?,?,?,?,?)").bind(key,lead.configurationId,JSON.stringify(lead),JSON.stringify(result),new Date().toISOString()).run();
+  }catch(error){
+    const raced=await env.DB.prepare("SELECT response_json FROM leads WHERE idempotency_key=?").bind(key).first();
+    if(raced)return json(JSON.parse(raced.response_json),200);
+    throw error;
+  }
   return json(result,202);
  }
 };
