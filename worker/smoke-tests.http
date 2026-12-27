@@ -1,0 +1,30 @@
+# Manual API smoke tests (run against local wrangler dev)
+# Start: npx wrangler dev --local
+# Health:
+GET http://127.0.0.1:8787/health
+
+# Missing DB binding should return 503:
+POST http://127.0.0.1:8787/api/v1/configuration-leads
+Content-Type: application/json
+
+{}
+
+# Valid lead (with local D1 configured) should return 202 and accepted=true.
+# Repeat the same request with the same Idempotency-Key: it should return the
+# previously stored response and must not create another CRM deal.
+POST http://127.0.0.1:8787/api/v1/configuration-leads
+Content-Type: application/json
+Idempotency-Key: CFG-TEST-0001
+
+{
+  "schemaVersion": 1,
+  "configurationId": "CFG-TEST-0001",
+  "createdAt": "2026-12-28T10:00:00.000Z",
+  "source": "catalog",
+  "asset": null,
+  "product": {"id":"NORD","name":"Nord","category":"sofa-straight"},
+  "dimensions": {"width":2000,"depth":800,"height":850,"unit":"mm"},
+  "modules": {"back":"standard","arms":"standard","seat":"standard"},
+  "upholstery": {"name":"Test fabric","color":"#777777"},
+  "configuratorUrl": "https://deniskropachev-source.github.io/soft-furniture-3d-configurator/?step=1"
+}
