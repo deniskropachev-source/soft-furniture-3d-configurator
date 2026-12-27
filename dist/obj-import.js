@@ -35,5 +35,13 @@ export function validateOBJAssetDescriptor(asset){
  for(const k of ["id","name","obj"])if(typeof asset[k]!=="string"||!asset[k].trim())errors.push("Missing "+k);
  if(asset.obj&&!/^https:\/\//.test(asset.obj)&&!asset.obj.startsWith("/"))errors.push("OBJ path must be a site-relative path or HTTPS URL.");
  if(asset.mtl&&typeof asset.mtl!=="string")errors.push("MTL path must be a string.");
+ for(const group of ["back","armrests","seats"]){
+  if(asset.modules&&asset.modules[group]!==undefined&&!Array.isArray(asset.modules[group]))errors.push("modules."+group+" must be an array.");
+  for(const module of asset.modules?.[group]||[]){
+   if(!module.id||!module.name||!module.obj)errors.push("Every published module requires id, name and obj.");
+   if(!module.positionMm||!["x","y","z"].every(axis=>Number.isFinite(module.positionMm[axis])))errors.push("Module "+(module.id||"unknown")+" requires positionMm X/Y/Z in millimeters.");
+   if(module.rotationDeg&&!["x","y","z"].every(axis=>Number.isFinite(module.rotationDeg[axis]??0)))errors.push("Module "+module.id+" has invalid rotationDeg.");
+  }
+ }
  return {valid:errors.length===0,errors};
 }
