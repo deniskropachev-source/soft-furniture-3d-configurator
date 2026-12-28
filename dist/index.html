@@ -1218,7 +1218,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function escapeHtml(value) {
     return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   }
-  function makeOrderCard() {
+  function makeOrderCard({download=true,notify=true}={}) {
     render();
     const cfg=configObject();
     const now=new Date();
@@ -1416,10 +1416,12 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       const xref=length;add("xref\n0 9\n0000000000 65535 f \n");
       for(let i=1;i<=8;i++)add(String(offsets[i]).padStart(10,"0")+" 00000 n \n");
       add("trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
-      const url=URL.createObjectURL(new Blob(parts,{type:"application/pdf"}));
-      downloadDataUrl(url,"order-"+orderNo+".pdf");setTimeout(()=>URL.revokeObjectURL(url),60000);
-      toastMsg("Карточка заказа PDF (2 страницы) сохранена");
-    }catch(e){console.error(e);toastMsg("Не удалось сформировать PDF");}
+      const blob=new Blob(parts,{type:"application/pdf"});
+      const filename="order-"+orderNo+".pdf";
+      if(download){const url=URL.createObjectURL(blob);downloadDataUrl(url,filename);setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      if(notify)toastMsg("Карточка заказа PDF (2 страницы) сохранена");
+      return {filename,blob,orderNo};
+    }catch(e){console.error(e);if(notify)toastMsg("Не удалось сформировать PDF");throw e;}
   }
   function seatingDimensions() {
     if(state.photoMode) return {depth:null,width:null,height:null};
@@ -1442,18 +1444,60 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       upholstery:{name:selectedFabricName(),material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:selectedFabricColor()},savedAt:new Date().toISOString()};
   }
 
-  function saveConfig() {
-    const config=configObject();
-    let localSaved=true;
-    try { localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config)); }
-    catch(e) { localSaved=false; }
-    const blob=new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob);
-    downloadDataUrl(url,"soft-furniture-SF-01-config.json");
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-    toastMsg(localSaved?"Конфигурация сохранена.":"Файл конфигурации скачан; локальное хранилище браузера недоступно.");
+  const cabinetDatabaseName="huggemebel-cabinet-v1";
+  function openCabinetDatabase() {
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error("Хранилище кабинета недоступно"));return;}
+      const request=indexedDB.open(cabinetDatabaseName,1);
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains("configurations"))db.createObjectStore("configurations",{keyPath:"configurationId"});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("Не удалось открыть хранилище кабинета"));
+    });
   }
-  function exportJpg() {
+  function storeCabinetConfiguration(record) {
+    return openCabinetDatabase().then(db=>new Promise((resolve,reject)=>{
+      const tx=db.transaction("configurations","readwrite");
+      tx.objectStore("configurations").put(record);
+      tx.oncomplete=()=>{db.close();resolve(record);};
+      tx.onerror=()=>{const error=tx.error||new Error("Не удалось сохранить конфигурацию");db.close();reject(error);};
+      tx.onabort=()=>{const error=tx.error||new Error("Сохранение конфигурации отменено");db.close();reject(error);};
+    }));
+  }
+  function dataUrlToBlob(dataUrl) {
+    const [header,encoded]=dataUrl.split(",");
+    const mime=(header.match(/data:([^;]+)/)||[])[1]||"application/octet-stream";
+    const binary=atob(encoded||"");
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return new Blob([bytes],{type:mime});
+  }
+  async function saveConfig() {
+    const config=configObject();
+    const documents=[{name:"configuration.json",type:"application/json",blob:new Blob([JSON.stringify(config,null,2)],{type:"application/json"})}];
+    const documentErrors=[];
+    try { const card=makeOrderCard({download:false,notify:false});documents.push({name:card.filename,type:"application/pdf",blob:card.blob}); }
+    catch(error) { documentErrors.push("карточка заказа PDF"); }
+    try { const image=exportJpg({download:false,notify:false});documents.push({name:image.filename,type:"image/jpeg",blob:image.blob}); }
+    catch(error) { documentErrors.push("карточка модели JPG"); }
+    try { exportObj({download:false,notify:false}).forEach(file=>documents.push({name:file.filename,type:file.blob.type,blob:file.blob})); }
+    catch(error) { documentErrors.push("3D-модель OBJ и файлы материалов"); }
+    const savedAt=new Date().toISOString();
+    const record={configurationId:config.configurationId,title:config.product.name+" — "+config.upholstery.material+" · "+config.upholstery.color+" · "+config.upholstery.name,productName:config.product.name,config,savedAt,documents:documents.map(file=>({name:file.name,type:file.type,size:file.blob.size,blob:file.blob}))};
+    try {
+      await storeCabinetConfiguration(record);
+      try { localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config)); } catch(_) {}
+      const docsText=documentErrors.length?" Сохранены доступные документы; не удалось сформировать: "+documentErrors.join(", ")+".":" Сохранены карточка заказа PDF, JPG, модель OBJ, материалы и файл конфигурации.";
+      toastMsg("Конфигурация сохранена в личном кабинете."+docsText);
+    } catch(error) {
+      try { localStorage.setItem("soft-furniture-config-v1",JSON.stringify(config)); } catch(_) {}
+      toastMsg("Не удалось сохранить документы кабинета. Конфигурация оставлена в локальном хранилище браузера.");
+      throw error;
+    }
+  }
+  function exportJpg({download=true,notify=true}={}) {
     render();
     const cfg=configObject();
     // A4 landscape: 297 × 210 mm, rendered at 1754 × 1240 px.
@@ -1513,8 +1557,11 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     g.fillStyle="#71808a";g.font="16px Arial";g.fillText("SOFT FURNITURE AI  ·  "+orderNo,64,1190);
     g.textAlign="right";g.fillText("Формат A4  |  Альбомная ориентация  |  JPG",1690,1190);g.textAlign="left";
     const url=page.toDataURL("image/jpeg",.95);
-    const a=document.createElement("a");a.href=url;a.download="soft-furniture-order-A4-landscape.jpg";a.click();
-    toastMsg("Карточка модели JPG A4, альбомная ориентация, скачана");
+    const blob=dataUrlToBlob(url);
+    const filename="soft-furniture-order-A4-landscape.jpg";
+    if(download)downloadDataUrl(url,filename);
+    if(notify)toastMsg("Карточка модели JPG A4, альбомная ориентация, скачана");
+    return {filename,blob};
   }
   function makeFabricTextureDataUrl() {
     const c=document.createElement("canvas");c.width=512;c.height=512;
@@ -1544,7 +1591,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     a.click();
     setTimeout(()=>a.remove(),1000);
   }
-  function exportObj() {
+  function exportObj({download=true,notify=true}={}) {
     const meshes=isSharedNord()?nordExportMeshes():buildMeshes(),base=state.publishedAsset?(state.publishedAsset.id||"KOMPAS-model"):(isSharedNord()?"Nord":"soft-furniture-SF-01");
     let out="# Soft Furniture AI configurator\n# Units: millimeters\nmtllib "+base+".mtl\n";
     let offset=1;
@@ -1579,10 +1626,14 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       "","newmtl Upholstery","Ka 0.18 0.18 0.18",
       "Kd 1.0 1.0 1.0","Ks 0.08 0.08 0.08","Ns 12","map_Kd "+base+"-fabric.png",""
     ].join("\n");
-    downloadDataUrl(URL.createObjectURL(new Blob([out],{type:"text/plain"})),base+".obj");
-    setTimeout(()=>downloadDataUrl(URL.createObjectURL(new Blob([mtl],{type:"text/plain"})),base+".mtl"),250);
-    setTimeout(()=>downloadDataUrl(makeFabricTextureDataUrl(),base+"-fabric.png"),500);
-    toastMsg("Экспортированы OBJ, MTL и текстура ткани PNG");
+    const files=[
+      {filename:base+".obj",blob:new Blob([out],{type:"text/plain"})},
+      {filename:base+".mtl",blob:new Blob([mtl],{type:"text/plain"})},
+      {filename:base+"-fabric.png",blob:dataUrlToBlob(makeFabricTextureDataUrl())}
+    ];
+    if(download)files.forEach(file=>{const url=URL.createObjectURL(file.blob);downloadDataUrl(url,file.filename);setTimeout(()=>URL.revokeObjectURL(url),60000);});
+    if(notify)toastMsg("Экспортированы OBJ, MTL и текстура ткани PNG");
+    return files;
   }
   function reset() {
     state.category="sofas";state.model=0;state.width=2000;state.depth=900;state.height=900;state.back=0;state.arm=0;state.seat=1;state.support=0;state.supportHeight=1;state.fabricType=0;state.fabric=0;state.yaw=-.74;state.pitch=.69;state.zoom=1;state.photoMode=false;state.photoMeshes=null;state.photoDims={width:2000,depth:900,height:HEIGHT};
@@ -1770,11 +1821,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   }));
 
   function runButtonAction(action,label) {
-    try { action(); }
-    catch(error) {
-      console.error(label+" failed:",error);
-      toastMsg(label+" не выполнено: "+(error?.message||"ошибка браузера"));
-    }
+    const failed=error=>{console.error(label+" failed:",error);toastMsg(label+" не выполнено: "+(error?.message||"ошибка браузера"));};
+    try { const result=action();if(result&&typeof result.then==="function")result.catch(failed); }
+    catch(error) { failed(error); }
   }
   document.getElementById("resultJpg").addEventListener("click",()=>runButtonAction(exportJpg,"Скачивание JPG"));
   document.getElementById("resultObj").addEventListener("click",()=>runButtonAction(exportObj,"Скачивание OBJ"));
