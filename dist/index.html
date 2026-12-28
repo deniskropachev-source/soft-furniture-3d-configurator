@@ -1631,7 +1631,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       {filename:base+".mtl",blob:new Blob([mtl],{type:"text/plain"})},
       {filename:base+"-fabric.png",blob:dataUrlToBlob(makeFabricTextureDataUrl())}
     ];
-    if(download)files.forEach(file=>{const url=URL.createObjectURL(file.blob);downloadDataUrl(url,file.filename);setTimeout(()=>URL.revokeObjectURL(url),60000);});
+    if(download)files.forEach((file,index)=>setTimeout(()=>{const url=URL.createObjectURL(file.blob);downloadDataUrl(url,file.filename);setTimeout(()=>URL.revokeObjectURL(url),60000);},index*250));
     if(notify)toastMsg("Экспортированы OBJ, MTL и текстура ткани PNG");
     return files;
   }
