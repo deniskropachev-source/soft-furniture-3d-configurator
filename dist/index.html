@@ -663,7 +663,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   ];
   const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
   let fabrics = fabricsByType[0];
-  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},pendingPublishedAssetId:null,configurationId:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,externalFabricColor:null,externalFabricName:null,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},pendingPublishedAssetId:null,configurationId:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
+  const selectedFabricColor=()=>state.externalFabricColor||fabrics[state.fabric].color;
+  const selectedFabricName=()=>state.externalFabricName||fabrics[state.fabric].name;
   const canvas = document.getElementById("sofaCanvas");
   const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -693,7 +695,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   }
   function isSharedNord(){return !state.photoMode&&!state.publishedAsset&&catalog[state.category].models[state.model].id==="HM-NORD"&&state.support===0&&state.supportHeight===1;}
   function checkNordCompatibility(){if(!isSharedNord())return {valid:true,issues:[],checks:{}};return inspectNordGeometry({width:state.width,depth:state.depth,back:state.back,arm:state.arm,seat:state.seat});}
-  function sharedNord(){const result=createNordModel({width:state.width,depth:state.depth,color:fabrics[state.fabric].color,maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),back:state.back,arm:state.arm,seat:state.seat});const group=new THREE.Group();group.rotation.x=Math.PI/2;group.scale.setScalar(1000);group.add(result.sofa);group.updateMatrixWorld(true);return group;}
+  function sharedNord(){const result=createNordModel({width:state.width,depth:state.depth,color:selectedFabricColor(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),back:state.back,arm:state.arm,seat:state.seat});const group=new THREE.Group();group.rotation.x=Math.PI/2;group.scale.setScalar(1000);group.add(result.sofa);group.updateMatrixWorld(true);return group;}
   function disposeNordGroup(group){const gs=new Set(),ms=new Set(),ts=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){ms.add(m);if(m.map)ts.add(m.map);if(m.bumpMap)ts.add(m.bumpMap);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
   function nordExportMeshes(){const group=sharedNord(),parts=[];group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,idx=o.geometry.index,v=[],faces=[];for(let i=0;i<p.count;i++){const a=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);v.push([a.x,a.y,a.z]);}for(let i=0;i<(idx?idx.count:p.count);i+=3)faces.push([0,1,2].map(j=>idx?idx.getX(i+j):i+j));parts.push({name:o.material.map?"Опора":"Обивка",v,faces,color:"#777777"});});disposeNordGroup(group);return parts;}
   function buildThreeModel(){
@@ -708,7 +710,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       const upholstered=isUpholsteryPart(part.name);
       part.faces.forEach((face,faceIndex)=>{
         if(face.length<3)return;
-        let materialColor=upholstered?fabrics[state.fabric].color:(faceIndex===1?(part.topColor||part.color):part.color);
+        let materialColor=upholstered?selectedFabricColor():(faceIndex===1?(part.topColor||part.color):part.color);
         if(!materialColor)materialColor="#777777";
         if(!materialMap.has(materialColor)){materialMap.set(materialColor,materials.length);materials.push(colorMaterial(materialColor,upholstered));}
         const materialIndex=materialMap.get(materialColor);
@@ -844,10 +846,10 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       b.title = f.name + " · " + fabricTypes[state.fabricType].name + " · " + f.code;
       b.setAttribute("aria-label", "Обивка "+f.name);
       b.setAttribute("aria-pressed", i===state.fabric ? "true":"false");
-      b.addEventListener("click",()=>{state.fabric=i; refresh();});
+      b.addEventListener("click",()=>{state.fabric=i;state.externalFabricColor=null;state.externalFabricName=null;refresh();});
       root.appendChild(b);
     });
-    document.getElementById("fabricName").textContent=fabricTypes[state.fabricType].name+" · "+fabrics[state.fabric].name+" · "+fabrics[state.fabric].code;
+    document.getElementById("fabricName").textContent=fabricTypes[state.fabricType].name+" · "+selectedFabricName()+" · "+fabrics[state.fabric].code;
   }
   function compatibilityIssues() {
     const issues=[];
@@ -1435,7 +1437,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function configObject() {
     return {schemaVersion:1,configurationId:state.configurationId||(state.configurationId=(crypto.randomUUID?crypto.randomUUID():("cfg-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9)))),source:state.publishedAsset?"kompas-obj":(state.photoMode?"photo":"catalog"),asset:state.publishedAsset?{id:state.publishedAsset.id,selectedModules:{...state.selectedModules}}:null,product:{category:state.category,id:state.publishedAsset?state.publishedAsset.id:(state.photoMode?"PHOTO":catalog[state.category].models[state.model].id),name:state.publishedAsset?state.publishedAsset.name:(state.photoMode?"Модель по фотографиям":catalog[state.category].singular+" «"+catalog[state.category].models[state.model].name+"»")},dimensions:{width:state.photoMode?state.photoDims.width:state.width,depth:state.photoMode?state.photoDims.depth:state.depth,height:state.photoMode?state.photoDims.height:productHeight(),seatingDepth:seatingDimensions().depth,seatingWidth:seatingDimensions().width,seatHeight:seatingDimensions().height,unit:"mm"},
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name,supports:supportVariants[state.support].name,supportHeight:supportHeights[state.supportHeight].name},
-      upholstery:{name:fabrics[state.fabric].name,material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:fabrics[state.fabric].color},savedAt:new Date().toISOString()};
+      upholstery:{name:selectedFabricName(),material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:selectedFabricColor()},savedAt:new Date().toISOString()};
   }
   function exportConfigurationLead(){
     const config=configObject();
@@ -1907,7 +1909,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       updatePhotoImportState();
     }
   });
-  function loadHuggeProduct(){const q=new URLSearchParams(location.search);if(q.get("source")!=="huggemebel"||q.get("category")!=="sofa-straight"||q.get("model")!=="1")return false;const m=catalog.sofas.models.findIndex(x=>x.id==="HM-NORD");if(m<0)return false;const item=catalog.sofas.models[m];state.category="sofas";state.model=m;state.width=Number(q.get("widthMm"))||item.width;state.depth=Number(q.get("depthMm"))||item.depth;state.back=item.back;state.arm=item.arm;state.seat=item.seat;state.height=item.fixedHeight;const color=q.get("fabricColor")?.toLowerCase();if(color){const f=fabrics.findIndex(x=>x.color.toLowerCase()===color);if(f>=0)state.fabric=f;}syncDimensionRangeLimits();document.querySelector(".site-back").href="https://deniskropachev-source.github.io/huggemebel-website/divany/nord/";return true;}
+  function loadHuggeProduct(){const q=new URLSearchParams(location.search);if(q.get("source")!=="huggemebel"||q.get("category")!=="sofa-straight"||q.get("model")!=="1")return false;const m=catalog.sofas.models.findIndex(x=>x.id==="HM-NORD");if(m<0)return false;const item=catalog.sofas.models[m];state.category="sofas";state.model=m;state.width=Number(q.get("widthMm"))||item.width;state.depth=Number(q.get("depthMm"))||item.depth;state.back=item.back;state.arm=item.arm;state.seat=item.seat;state.height=item.fixedHeight;state.externalFabricColor=q.get("fabricColor")||null;state.externalFabricName=q.get("fabricName")||null;const color=state.externalFabricColor?.toLowerCase();if(color){const f=fabrics.findIndex(x=>x.color.toLowerCase()===color);if(f>=0)state.fabric=f;}syncDimensionRangeLimits();document.querySelector(".site-back").href="https://deniskropachev-source.github.io/huggemebel-website/divany/nord/";return true;}
   async async function loadPublishedOBJAsset(assetId){
     const status=document.getElementById("photoStatus");
     try{
