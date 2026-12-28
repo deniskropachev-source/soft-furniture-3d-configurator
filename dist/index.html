@@ -537,8 +537,8 @@
         <div class="actions">
           <button class="btn primary" id="saveConfig" type="button">Сохранить конфигурацию</button>
           <button class="btn secondary" id="makeOrderCard" type="button">Сформировать карточку заказа</button>
-          <div class="result-export-inline" aria-label="Экспорт и передача результата">
-            <button class="btn secondary result-action-wide" id="shareConfig" type="button">Скопировать ссылку</button>
+          <div class="result-export-inline" aria-label="Кабинет и скачивание файлов">
+            <a class="btn secondary result-action-wide" id="accountLink" href="https://deniskropachev-source.github.io/huggemebel-website/account.html">Кабинет</a>
             <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
             <button class="btn secondary" id="resultObj" type="button">Скачать OBJ</button>
           </div>
@@ -917,7 +917,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       ];
       html='<h2>Проверка конфигурации</h2><p class="result-lead">Автоматическая проверка габаритов, посадочного места и совместимости выбранных модулей.</p><div class="result-data-card">'+checks.map(c=>'<div class="result-check-row"><div><strong>'+resultEscape(c[0])+'</strong><p>'+resultEscape(c[1])+'</p></div><span class="result-status '+(c[2]?"":"warning")+'">'+(c[2]?"Проверено":"Требует внимания")+'</span></div>').join("")+'</div>'+(issues.length?'<div class="result-note">'+resultEscape(issues.join(" "))+'</div>':'<div class="result-note">Текущие правила конфигуратора не выявили конфликтов.</div>')+'<div class="result-note">Проверка предварительная. Полная инженерная валидация геометрии, соединений, пересечений и допусков выполняется после интеграции с Autodesk Inventor.</div>';
     }else if(activeResultSection==="docs"){
-      html='<h2>Документы и экспорт</h2><p class="result-lead">Подготовка материалов по текущей конфигурации.</p><div class="result-panel-grid">'+card("Карточка заказа","PDF","Характеристики, комплектация, материалы и поля для подписей сторон")+card("Изображение","JPG","Визуальное представление изделия")+card("3D-модель","OBJ","Экспорт доступной геометрии конфигуратора")+card("Конфигурация","Ссылка","Передача выбранных параметров")+'</div><div class="result-doc-actions"><button class="btn primary" type="button" data-result-action="order">Сформировать карточку заказа PDF</button><button class="btn secondary" type="button" data-result-action="jpg">Скачать JPG</button><button class="btn secondary" type="button" data-result-action="obj">Скачать OBJ</button><button class="btn secondary" type="button" data-result-action="share">Скопировать ссылку</button></div><div class="result-note">PDF сохраняется только после нажатия кнопки формирования карточки заказа. Файлы формируются в текущем браузере.</div>';
+      html='<h2>Документы и экспорт</h2><p class="result-lead">Подготовка материалов по текущей конфигурации.</p><div class="result-panel-grid">'+card("Карточка заказа","PDF","Характеристики, комплектация, материалы и поля для подписей сторон")+card("Изображение","JPG","Визуальное представление изделия")+card("3D-модель","OBJ","Экспорт доступной геометрии конфигуратора")+card("Конфигурация","Ссылка","Передача выбранных параметров")+'</div><div class="result-doc-actions"><button class="btn primary" type="button" data-result-action="order">Сформировать карточку заказа PDF</button><button class="btn secondary" type="button" data-result-action="jpg">Скачать JPG</button><button class="btn secondary" type="button" data-result-action="obj">Скачать OBJ</button></div><div class="result-note">PDF сохраняется только после нажатия кнопки формирования карточки заказа. Файлы формируются в текущем браузере.</div>';
     }
     panel.innerHTML=html;
     // The result content is rebuilt on every section switch, so bind the newly-created controls here.
@@ -928,7 +928,6 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
         if(action==="order")runButtonAction(makeOrderCard,"Формирование карточки заказа");
         else if(action==="jpg")runButtonAction(exportJpg,"Скачивание JPG");
         else if(action==="obj")runButtonAction(exportObj,"Скачивание OBJ");
-        else if(action==="share")runButtonAction(shareConfig,"Копирование ссылки");
         else toastMsg("Неизвестное действие кнопки: "+String(action||"не задано"));
       });
     });
@@ -1625,28 +1624,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     syncDimensionRangeLimits();
     refresh();
   }
-  async function shareConfig() {
-    const config=configObject();
-    const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(config))));
-    const url=new URL(location.href);url.searchParams.set("config",encoded);
-    const value=url.toString();
-    try {
-      if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
-      else throw new Error("clipboard unavailable");
-      toastMsg("Ссылка на конфигурацию скопирована");
-    } catch(e) {
-      try {
-        const field=document.createElement("textarea");field.value=value;
-        field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);
-        field.focus();field.select();
-        const copied=document.execCommand("copy");field.remove();
-        if(!copied)throw new Error("copy failed");
-        toastMsg("Ссылка на конфигурацию скопирована");
-      } catch(_) {
-        window.prompt("Скопируйте ссылку на конфигурацию:",value);
-      }
-    }
-  }
+
   function importConfigFile(file) {
     if(!file)return;
     const reader=new FileReader();
@@ -1802,7 +1780,6 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   document.getElementById("resultObj").addEventListener("click",()=>runButtonAction(exportObj,"Скачивание OBJ"));
   document.getElementById("saveConfig").addEventListener("click",()=>runButtonAction(saveConfig,"Сохранение конфигурации"));
   document.getElementById("makeOrderCard").addEventListener("click",()=>runButtonAction(makeOrderCard,"Формирование карточки заказа"));
-  document.getElementById("shareConfig").addEventListener("click",()=>runButtonAction(shareConfig,"Копирование ссылки"));
   document.getElementById("categoryPicker").addEventListener("click",e=>{
     const tab=e.target.closest(".category-tab");if(!tab)return;
     const category=tab.dataset.category;if(category===state.category)return;
