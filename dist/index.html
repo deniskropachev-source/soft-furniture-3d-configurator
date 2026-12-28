@@ -1989,6 +1989,16 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     if(select)changePublishedModule(select.dataset.publishedModule,select.value);
   });
   if(!loadSharedConfig()&&!loadHuggeProduct())loadSavedConfig();
+  const backToSite=document.querySelector(".site-back");
+  if(backToSite&&new URLSearchParams(location.search).get("source")==="huggemebel"){
+    backToSite.textContent="Вернуться в карточку Nord ↗";
+    backToSite.addEventListener("click",event=>{
+      if(!window.opener||window.opener.closed)return;
+      event.preventDefault();
+      try{window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:configObject()},"https://deniskropachev-source.github.io");}catch(_){}
+      window.close();
+    });
+  }
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
   refresh();
   const publishedAssetId=new URLSearchParams(location.search).get("asset")||state.pendingPublishedAssetId;
