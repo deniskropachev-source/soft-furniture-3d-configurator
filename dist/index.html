@@ -1993,10 +1993,22 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   if(backToSite&&new URLSearchParams(location.search).get("source")==="huggemebel"){
     backToSite.textContent="Вернуться в карточку Nord ↗";
     backToSite.addEventListener("click",event=>{
-      if(!window.opener||window.opener.closed)return;
-      event.preventDefault();
-      try{render();const config=configObject();const preview=document.getElementById("sofaCanvas");if(preview&&preview.width&&preview.height)config.previewImage=preview.toDataURL("image/jpeg",.88);window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:config},"https://deniskropachev-source.github.io");}catch(error){console.warn("Не удалось передать превью 3D-модели",error);window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:configObject()},"https://deniskropachev-source.github.io");}
-      window.close();
+      let config;
+      try{
+        render();
+        config=configObject();
+        const preview=document.getElementById("sofaCanvas");
+        if(preview&&preview.width&&preview.height)config.previewImage=preview.toDataURL("image/jpeg",.88);
+        localStorage.setItem("huggemebel-nord-return-v1",JSON.stringify(config));
+      }catch(error){console.warn("Не удалось сохранить конфигурацию для карточки HuggeMebel",error);}
+      if(window.opener&&!window.opener.closed){
+        event.preventDefault();
+        if(config){
+          try{window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:config},"https://deniskropachev-source.github.io");}
+          catch(error){console.warn("Не удалось передать конфигурацию в карточку",error);}
+        }
+        window.close();
+      }
     });
   }
   document.getElementById("modelDropdownMenu").classList.add("model-dropdown-menu-visible");
