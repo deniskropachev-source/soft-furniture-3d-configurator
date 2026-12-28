@@ -1999,7 +1999,10 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
         config=configObject();
         const preview=document.getElementById("sofaCanvas");
         if(preview&&preview.width&&preview.height)config.previewImage=preview.toDataURL("image/jpeg",.88);
-        localStorage.setItem("huggemebel-nord-return-v1",JSON.stringify(config));
+        const storedConfig={...config};
+        if(typeof storedConfig.previewImage==="string"&&storedConfig.previewImage.length>350000)delete storedConfig.previewImage;
+        try{localStorage.setItem("huggemebel-nord-return-v1",JSON.stringify(storedConfig));}
+        catch(storageError){delete storedConfig.previewImage;localStorage.setItem("huggemebel-nord-return-v1",JSON.stringify(storedConfig));}
       }catch(error){console.warn("Не удалось сохранить конфигурацию для карточки HuggeMebel",error);}
       if(window.opener&&!window.opener.closed){
         event.preventDefault();
