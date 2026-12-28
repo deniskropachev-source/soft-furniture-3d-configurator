@@ -1218,11 +1218,12 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function escapeHtml(value) {
     return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   }
-  function makeOrderCard({download=true,notify=true}={}) {
+  function documentReference(cfg){return "SF-"+String(cfg.configurationId).replace(/[^a-z0-9-]/gi,"").toUpperCase();}
+  function makeOrderCard({download=true,notify=true,config=null}={}) {
     render();
-    const cfg=configObject();
-    const now=new Date();
-    const orderNo="SF-"+now.toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+    const cfg=config||configObject();
+    const now=new Date(cfg.savedAt);
+    const orderNo=documentReference(cfg);
     const issues=compatibilityIssues();
     const categoryNames={sofas:"Диваны",chairs:"Кресла",poufs:"Пуфики",ottomans:"Пуфики"};
     const productName=cfg.product.name;
@@ -1478,9 +1479,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     const config=configObject();
     const documents=[{name:"configuration.json",type:"application/json",blob:new Blob([JSON.stringify(config,null,2)],{type:"application/json"})}];
     const documentErrors=[];
-    try { const card=makeOrderCard({download:false,notify:false});documents.push({name:card.filename,type:"application/pdf",blob:card.blob}); }
+    try { const card=makeOrderCard({download:false,notify:false,config});documents.push({name:card.filename,type:"application/pdf",blob:card.blob}); }
     catch(error) { documentErrors.push("карточка заказа PDF"); }
-    try { const image=exportJpg({download:false,notify:false});documents.push({name:image.filename,type:"image/jpeg",blob:image.blob}); }
+    try { const image=exportJpg({download:false,notify:false,config});documents.push({name:image.filename,type:"image/jpeg",blob:image.blob}); }
     catch(error) { documentErrors.push("карточка модели JPG"); }
     try { exportObj({download:false,notify:false}).forEach(file=>documents.push({name:file.filename,type:file.blob.type,blob:file.blob})); }
     catch(error) { documentErrors.push("3D-модель OBJ и файлы материалов"); }
@@ -1497,9 +1498,9 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       throw error;
     }
   }
-  function exportJpg({download=true,notify=true}={}) {
+  function exportJpg({download=true,notify=true,config=null}={}) {
     render();
-    const cfg=configObject();
+    const cfg=config||configObject();
     // A4 landscape: 297 × 210 mm, rendered at 1754 × 1240 px.
     const pageW=1754,pageH=1240;
     const page=document.createElement("canvas");page.width=pageW;page.height=pageH;
@@ -1514,8 +1515,8 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     g.fillStyle="#24465b";g.font="bold 16px Arial";g.textAlign="center";g.fillText("КАРТОЧКА ЗАКАЗА · A4",1565,75);g.textAlign="left";
     g.fillStyle="#172b3a";g.font="bold 38px Arial";g.fillText("Карточка заказа мебели",64,158);
     g.fillStyle="#5d6b75";g.font="20px Arial";g.fillText("Общий вид изделия и общие габариты",64,196);
-    const now=new Date();
-    const orderNo="SF-"+now.toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+    const now=new Date(cfg.savedAt);
+    const orderNo=documentReference(cfg);
     g.fillStyle="#5d6b75";g.font="17px Arial";g.fillText("Заказ "+orderNo+"   ·   "+now.toLocaleString("ru-RU"),64,229);
     g.strokeStyle="#dce3e8";g.lineWidth=2;g.beginPath();g.moveTo(64,252);g.lineTo(1690,252);g.stroke();
     // Crop to the opaque product bounds, excluding empty viewport and ground shadow.
@@ -1558,7 +1559,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     g.textAlign="right";g.fillText("Формат A4  |  Альбомная ориентация  |  JPG",1690,1190);g.textAlign="left";
     const url=page.toDataURL("image/jpeg",.95);
     const blob=dataUrlToBlob(url);
-    const filename="soft-furniture-order-A4-landscape.jpg";
+    const filename="order-"+orderNo+".jpg";
     if(download)downloadDataUrl(url,filename);
     if(notify)toastMsg("Карточка модели JPG A4, альбомная ориентация, скачана");
     return {filename,blob};
