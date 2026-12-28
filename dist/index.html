@@ -1995,7 +1995,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
     backToSite.addEventListener("click",event=>{
       if(!window.opener||window.opener.closed)return;
       event.preventDefault();
-      try{window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:configObject()},"https://deniskropachev-source.github.io");}catch(_){}
+      try{render();const config=configObject();const preview=document.getElementById("sofaCanvas");if(preview&&preview.width&&preview.height)config.previewImage=preview.toDataURL("image/jpeg",.88);window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:config},"https://deniskropachev-source.github.io");}catch(error){console.warn("Не удалось передать превью 3D-модели",error);window.opener.postMessage({type:"HUGGEMEBEL_NORD_CONFIG",payload:configObject()},"https://deniskropachev-source.github.io");}
       window.close();
     });
   }
