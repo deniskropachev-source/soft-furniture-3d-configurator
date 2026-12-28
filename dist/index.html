@@ -1595,13 +1595,13 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   function exportObj({download=true,notify=true}={}) {
     const meshes=isSharedNord()?nordExportMeshes():buildMeshes(),base=state.publishedAsset?(state.publishedAsset.id||"KOMPAS-model"):(isSharedNord()?"Nord":"soft-furniture-SF-01");
     let out="# Soft Furniture AI configurator\n# Units: millimeters\nmtllib "+base+".mtl\n";
-    let offset=1;
+    let offset=1,texOffset=1;
     meshes.forEach(mesh=>{
       const upholstered=isUpholsteryPart(mesh.name);
       out+="\no "+mesh.name.replace(/[^A-Za-z0-9_-]/g,"_")+"\nusemtl "+(upholstered?"Upholstery":"Structure")+"\n";
       mesh.v.forEach(p=>{out+="v "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+p[2].toFixed(2)+"\n";});
-      let texOffset=1;
       mesh.faces.forEach(face=>{
+        if(!Array.isArray(face)||face.length!==3||face.some(index=>!Number.isInteger(index)||index<0||index>=mesh.v.length))return;
         const p0=mesh.v[face[0]],p1=mesh.v[face[1]],p2=mesh.v[face[2]];
         const ux=p1[0]-p0[0],uy=p1[1]-p0[1],uz=p1[2]-p0[2];
         const vx=p2[0]-p0[0],vy=p2[1]-p0[1],vz=p2[2]-p0[2];
