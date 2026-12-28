@@ -537,7 +537,6 @@
         <div class="actions">
           <button class="btn primary" id="saveConfig" type="button">Сохранить конфигурацию</button>
           <button class="btn secondary" id="makeOrderCard" type="button">Сформировать карточку заказа</button>
-          <button class="btn secondary" id="exportCrmLead" type="button">Скачать заявку для CRM</button>
           <div class="result-export-inline" aria-label="Экспорт и передача результата">
             <button class="btn secondary result-action-wide" id="shareConfig" type="button">Скопировать ссылку</button>
             <button class="btn secondary" id="resultJpg" type="button">Скачать JPG</button>
@@ -1443,17 +1442,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       modules:{back:backVariants[state.back].name,arms:armVariants[state.arm].name,seat:seatVariants[state.seat].name,supports:supportVariants[state.support].name,supportHeight:supportHeights[state.supportHeight].name},
       upholstery:{name:selectedFabricName(),material:fabricTypes[state.fabricType].name,materialId:fabricTypes[state.fabricType].id,color:selectedFabricColor()},savedAt:new Date().toISOString()};
   }
-  function exportConfigurationLead(){
-    const config=configObject();
-    const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(config))));
-    const shareUrl=new URL(location.href);shareUrl.searchParams.set("config",encoded);
-    const lead={schemaVersion:1,configurationId:config.configurationId,createdAt:config.savedAt||new Date().toISOString(),source:config.source,asset:config.asset,product:config.product,dimensions:config.dimensions,modules:config.modules,upholstery:config.upholstery,configuratorUrl:shareUrl.toString()};
-    const blob=new Blob([JSON.stringify(lead,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob);
-    downloadDataUrl(url,"configuration-lead-"+config.configurationId+".json");
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-    toastMsg("Заявка для CRM сохранена в JSON. Отправка в Битрикс24 пока не подключена.");
-  }
+
   function saveConfig() {
     const config=configObject();
     let localSaved=true;
@@ -1813,7 +1802,6 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   document.getElementById("resultObj").addEventListener("click",()=>runButtonAction(exportObj,"Скачивание OBJ"));
   document.getElementById("saveConfig").addEventListener("click",()=>runButtonAction(saveConfig,"Сохранение конфигурации"));
   document.getElementById("makeOrderCard").addEventListener("click",()=>runButtonAction(makeOrderCard,"Формирование карточки заказа"));
-  document.getElementById("exportCrmLead").addEventListener("click",()=>runButtonAction(exportConfigurationLead,"Подготовка заявки для CRM"));
   document.getElementById("shareConfig").addEventListener("click",()=>runButtonAction(shareConfig,"Копирование ссылки"));
   document.getElementById("categoryPicker").addEventListener("click",e=>{
     const tab=e.target.closest(".category-tab");if(!tab)return;
