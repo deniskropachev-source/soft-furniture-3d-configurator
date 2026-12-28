@@ -25,7 +25,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a24">
-  <meta name="app-build-version" content="125">
+  <meta name="app-build-version" content="126">
   <title>3D-конфигуратор мебели — Soft Furniture AI</title>
   <meta name="description" content="Настройте диван Soft Furniture AI или загрузите фотографии для создания исходной 3D-модели.">
   <style>
@@ -193,7 +193,12 @@
     .option.selected .option-icon { color:var(--blue); }
     .option strong { display:block; font-size:11px; line-height:1.2; }
     .option span:last-child { display:block; color:#8f9eaa; font-size:10px; margin-top:3px; }
-    .fabric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+    .fabric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .fabric-grid.segunda-fabric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fabric-grid .fabric { aspect-ratio:1.55; min-width:0; border:1px solid #40515e; border-radius:10px; padding:8px; background-size:cover!important; background-position:center!important; }
+    .fabric-grid .fabric.selected { border:2px solid var(--blue); box-shadow:0 0 0 2px rgba(88,199,245,.18); }
+    .fabric-grid .fabric-photo-name { font-size:11px; font-weight:750; }
+    .fabric-grid .fabric-photo-code { font-size:9px; letter-spacing:.04em; }
     .fabric { aspect-ratio:1; border-radius:9px; border:2px solid transparent; position:relative; overflow:hidden; background-size:cover !important; background-position:center; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; padding:5px; color:white; text-shadow:0 1px 3px #000; }
     .fabric.selected { border-color:#d7f3ff; box-shadow:0 0 0 2px var(--blue); }
     .fabric:after { content:""; position:absolute; inset:0; border-radius:7px; background:linear-gradient(180deg,transparent 25%,rgba(0,0,0,.48)); pointer-events:none; }
@@ -481,12 +486,12 @@
           <div class="options support-height-options" id="supportHeightOptions"></div>
         </section>
         <section class="control-block" id="materialsSection">
-          <div class="section-head"><h2>Материалы</h2><small>Обивочные ткани</small></div>
-          <div class="material-subhead"><span>Тип ткани</span><span id="fabricTypeHint">Выберите материал</span></div>
+          <div class="section-head"><h2>Выберите ткань</h2><small>Коллекция Segunda</small></div>
+          <div class="material-subhead"><span>Коллекция ткани</span><span id="fabricTypeHint">Segunda</span></div>
           <div class="fabric-types" id="fabricTypeOptions"></div>
-          <div class="material-subhead"><span>Цвет ткани</span><span>6 оттенков</span></div>
-          <div class="fabric-grid" id="fabricOptions"></div>
-          <div class="fabric-name" id="fabricName">Рогожка · Туман</div>
+          <div class="material-subhead"><span>Выберите оттенок</span><span>8 вариантов</span></div>
+          <div class="fabric-grid segunda-fabric-grid" id="fabricOptions"></div>
+          <div class="fabric-name" id="fabricName">Segunda · Кремовый</div>
         </section>
       </aside>
 
@@ -639,29 +644,26 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
   ];
   const supportHeights = [{name:"50 мм",sub:"низкие опоры"},{name:"100 мм",sub:"средняя высота"},{name:"150 мм",sub:"высокие опоры"}];
   const fabricTypes = [
-    {id:"rogozhka",name:"Рогожка",sub:"15 оттенков · фото ткани"},
-    {id:"velour",name:"Велюр",sub:"15 оттенков · фото ткани"},
-    {id:"chenille",name:"Шенилл",sub:"15 оттенков · фото ткани"},
-    {id:"jacquard",name:"Жаккард",sub:"15 оттенков · фото-референс"},
-    {id:"microfiber",name:"Микрофибра",sub:"15 оттенков · фото-референс"},
-    {id:"eco-leather",name:"Экокожа",sub:"15 оттенков · фото-референс"}
+    {id:"segunda",name:"Segunda",sub:"Коллекция · 8 оттенков"}
   ];
-  const fabricPhotos = {
-    rogozhka:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
-    velour:"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Velvet_fabric.jpg/500px-Velvet_fabric.jpg",
-    chenille:"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Chenille_upholstery_in_a_roll.jpg/500px-Chenille_upholstery_in_a_roll.jpg",
-    jacquard:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
-    microfiber:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg",
-    "eco-leather":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Fabric_swatches.jpg/500px-Fabric_swatches.jpg"
-  };
+  function fabricTextureSvg(color,light) {
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240"><defs><linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+light+'"/><stop offset=".48" stop-color="'+color+'"/><stop offset="1" stop-color="'+light+'"/></linearGradient><linearGradient id="fold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="360" height="240" fill="url(#cloth)"/><path d="M-30 65 C70 12 105 145 210 86 S320 45 390 4" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="42"/><path d="M-20 175 C85 112 125 235 245 165 S330 142 390 110" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="54"/><rect width="360" height="240" fill="url(#fold)"/><rect width="360" height="240" filter="url(#grain)" opacity=".12"/></svg>';
+    return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  }
   const fabricPalette = [
-    ["Молочный","#d9d0c1","#eee5d6"],["Песочный","#bca482","#d7c2a0"],["Льняной","#a99a7e","#c9b99a"],
-    ["Серый жемчуг","#a8afb1","#cbd0d0"],["Туман","#87939a","#b1bdc2"],["Графит","#3f4a53","#65717a"],
-    ["Антрацит","#292f35","#4b555e"],["Какао","#786052","#a18670"],["Кофе","#574236","#806451"],
-    ["Терракота","#a96652","#ce8c74"],["Бордовый","#713e49","#a15e69"],["Оливковый","#68704f","#929a70"],
-    ["Хвоя","#526b62","#789187"],["Океан","#476679","#7795a7"],["Сапфир","#294b70","#527aa4"]
+    ["Кремовый","#d9c9ae","#f2e7d4"],
+    ["Песочный","#bca68b","#e0cdb1"],
+    ["Светло-серый","#92979a","#d0d2d1"],
+    ["Шалфей","#77866d","#aab69b"],
+    ["Мятный","#9eae98","#d0ddc8"],
+    ["Оливковый","#68704b","#a0a77a"],
+    ["Изумрудный","#164b40","#367568"],
+    ["Бирюзовый","#145565","#438a98"]
   ];
-  const fabricsByType = fabricTypes.map(t=>fabricPalette.map((p,i)=>({name:p[0],code:t.id.toUpperCase().slice(0,3)+"-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],photo:fabricPhotos[t.id]})));
+  const fabricsByType = [fabricPalette.map((p,i)=>({
+    name:p[0],code:"SEG-"+String(i+1).padStart(2,"0"),color:p[1],light:p[2],
+    photo:fabricTextureSvg(p[1],p[2])
+  }))];
   let fabrics = fabricsByType[0];
   const state = {category:"sofas",model:0,width:2000,depth:900,height:900,back:0,arm:0,seat:1,support:0,supportHeight:1,fabricType:0,fabric:0,externalFabricColor:null,externalFabricName:null,yaw:-0.74,pitch:0.69,zoom:1,photoMode:false,photoMeshes:null,publishedAsset:null,publishedMeshes:null,selectedModules:{},pendingPublishedAssetId:null,configurationId:null,photoDims:{width:2000,depth:900,height:HEIGHT}};
   const selectedFabricColor=()=>state.externalFabricColor||fabrics[state.fabric].color;
@@ -840,8 +842,10 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       b.type = "button";
       b.className = "fabric" + (i===state.fabric ? " selected" : "");
       b.disabled = state.photoMode;
-      b.style.background = "linear-gradient(145deg,"+f.light+","+f.color+" 70%,#27323a)";
-      b.style.backgroundImage = "linear-gradient(145deg, "+f.light+"99, "+f.color+"bb), url("+f.photo+")";
+      b.style.background = f.color;
+      b.style.backgroundImage = "linear-gradient(180deg,rgba(8,15,21,.02),rgba(8,15,21,.24)), url("+f.photo+")";
+      b.style.backgroundSize = "cover";
+      b.style.backgroundPosition = "center";
       b.innerHTML = '<span class="fabric-photo-name">'+f.name+'</span><span class="fabric-photo-code">'+f.code+'</span>';
       b.title = f.name + " · " + fabricTypes[state.fabricType].name + " · " + f.code;
       b.setAttribute("aria-label", "Обивка "+f.name);
@@ -849,7 +853,7 @@ import {createNordModel,validateNordConfig,inspectNordGeometry,getNordAttachment
       b.addEventListener("click",()=>{state.fabric=i;state.externalFabricColor=null;state.externalFabricName=null;refresh();});
       root.appendChild(b);
     });
-    document.getElementById("fabricName").textContent=fabricTypes[state.fabricType].name+" · "+selectedFabricName()+" · "+fabrics[state.fabric].code;
+    document.getElementById("fabricName").textContent="Segunda · "+selectedFabricName()+" · "+fabrics[state.fabric].code;
   }
   function compatibilityIssues() {
     const issues=[];
